@@ -330,17 +330,19 @@ export function unlockSeismicAudio() {
   }
 }
 
-export function playSeismicChime(mag = 3.5, depthKm = 15) {
+export function playSeismicChime(mag = 3.5, depthKm = 15, { repeats = 3 } = {}) {
   try {
     const ctx = unlockSeismicAudio();
     if (!ctx) return;
 
-    const now = ctx.currentTime + 0.01;
     const clampedMag = Number.isFinite(Number(mag)) ? Math.max(0.5, Math.min(9.5, Number(mag))) : 3.5;
     const depthFactor = Math.min(1, Math.max(0, (Number(depthKm) || 15) / 300));
 
     const rootFreq = 540 - depthFactor * 200 + Math.min(180, Math.max(0, (clampedMag - 2) * 28));
     const peakGain = Math.min(0.22, 0.14 + Math.max(0, clampedMag - 2.5) * 0.018);
+    const hasSecondTone = clampedMag >= 4.0;
+    const repeatCount = Math.max(1, Math.min(5, Math.round(Number(repeats) || 3)));
+    const repeatStepSec = hasSecondTone ? 0.78 : 0.58;
 
     const scheduleNote = (freq, startTime, duration, gainLevel, waveType = "sine") => {
       const osc = ctx.createOscillator();
@@ -359,13 +361,17 @@ export function playSeismicChime(mag = 3.5, depthKm = 15) {
       osc.stop(startTime + duration + 0.02);
     };
 
-    scheduleNote(rootFreq, now, 0.48, peakGain, "sine");
-    scheduleNote(rootFreq * 1.5, now, 0.34, peakGain * 0.32, "triangle");
+    const baseStart = ctx.currentTime + 0.01;
+    for (let i = 0; i < repeatCount; i++) {
+      const t0 = baseStart + i * repeatStepSec;
+      scheduleNote(rootFreq, t0, 0.46, peakGain, "sine");
+      scheduleNote(rootFreq * 1.5, t0, 0.32, peakGain * 0.32, "triangle");
 
-    if (clampedMag >= 4.0) {
-      const secondFreq = clampedMag >= 5.5 ? rootFreq * 1.334 : rootFreq * 1.25;
-      scheduleNote(secondFreq, now + 0.16, 0.56, peakGain * 0.92, "sine");
-      scheduleNote(secondFreq * 1.5, now + 0.16, 0.38, peakGain * 0.28, "triangle");
+      if (hasSecondTone) {
+        const secondFreq = clampedMag >= 5.5 ? rootFreq * 1.334 : rootFreq * 1.25;
+        scheduleNote(secondFreq, t0 + 0.16, 0.54, peakGain * 0.92, "sine");
+        scheduleNote(secondFreq * 1.5, t0 + 0.16, 0.36, peakGain * 0.28, "triangle");
+      }
     }
   } catch {
     /* ignore audio restrictions */
