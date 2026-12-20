@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Política de Privacidade · Atlas Sísmico Global</title>
+  <link rel="icon" href="./icons/favicon.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --accent: #ea580c;
+      --accent-soft: rgba(234, 88, 12, 0.1);
+      --ok: #15803d;
+      --ok-soft: rgba(21, 128, 61, 0.1);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f172a;
+        --card: #161e2e;
+        --ink: #f8fafc;
+        --muted: #94a3b8;
+        --border: #263248;
+        --accent: #fb923c;
+        --accent-soft: rgba(251, 146, 60, 0.14);
+        --ok: #4ade80;
+        --ok-soft: rgba(74, 222, 128, 0.14);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
+      padding: 24px 16px 56px;
+    }
+    .wrap {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+    }
+    .lang-switch {
+      display: inline-flex;
+      gap: 4px;
+      padding: 3px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .lang-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .lang-btn[aria-pressed="true"] {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 26px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.06);
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(22px, 4vw, 28px);
+      line-height: 1.25;
+    }
+    .updated {
+      margin: 0 0 20px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .pill-ok {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--ok-soft);
+      color: var(--ok);
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+    h2 {
+      margin: 24px 0 8px;
+      font-size: 17px;
+      color: var(--ink);
+    }
+    p, li {
+      color: var(--muted);
+      font-size: 15px;
+    }
+    ul {
+      padding-left: 20px;
+      margin: 8px 0 14px;
+    }
+    li { margin-bottom: 6px; }
+    strong { color: var(--ink); }
+    a { color: var(--accent); }
+    .footer-links {
+      margin-top: 24px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 14px;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <a class="brand" href="./index.html">
+        <img src="./icons/icon-192.png" alt="Atlas Sísmico Global" />
+        <span>Atlas Sísmico Global</span>
+      </a>
+      <div class="lang-switch" role="group" aria-label="Idioma / Language">
+        <button type="button" class="lang-btn" data-lang="pt" aria-pressed="true">Português</button>
+        <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">English</button>
+      </div>
+    </div>
+
+    <main class="card">
+      <!-- PORTUGUESE -->
+      <article id="policy-pt">
+        <span class="pill-ok">Sem recolha de dados pessoais · Sem publicidade · Sem rastreamento</span>
+        <h1>Política de Privacidade</h1>
+        <p class="updated">Aplicação: <strong>Atlas Sísmico Global</strong> (<code>io.github.edgarfigueira.earthquakes</code>) · Última atualização: 20 de dezembro de 2026</p>
+
+        <h2>1. Resumo direto</h2>
+        <p>O <strong>Atlas Sísmico Global</strong> é uma aplicação científica e educativa desenvolvida por <strong>Edgar Figueira</strong> para visualização de atividade sísmica global e regional em tempo real. A aplicação funciona sem registo de conta, sem anúncios, sem ferramentas de rastreamento publicitário e <strong>não recolhe, armazena nem partilha dados pessoais em servidores próprios</strong>.</p>
+
+        <h2>2. Permissões opcionais e como são usadas</h2>
+        <ul>
+          <li><strong>Localização (GPS — opcional):</strong> utilizada apenas quando o utilizador ativa explicitamente o botão de geolocalização, ordena sismos por proximidade ou define um raio local de alertas. As coordenadas permanecem <strong>exclusivamente no dispositivo</strong> para calcular distâncias a epicentros. Quando o utilizador solicita o nome do local atual, apenas as coordenadas são enviadas ao serviço público Nominatim (OpenStreetMap) para obter o nome da localidade, sem qualquer identificador pessoal.</li>
+          <li><strong>Notificações (opcional):</strong> utilizadas apenas se o utilizador ativar os Alertas Sísmicos. A verificação periódica de novos sismos corre diretamente no dispositivo (Android WorkManager / iOS Background Refresh) sem servidores intermédios nem notificações push comerciais.</li>
+          <li><strong>Acesso à Internet e estado de rede:</strong> necessário para descarregar catálogos sísmicos públicos e mapas base.</li>
+        </ul>
+
+        <h2>3. Armazenamento local no dispositivo</h2>
+        <p>As preferências do utilizador (idioma, tema claro/escuro, mapa base, filtros de alerta e histórico local dos últimos 7 dias de alertas recebidos) são guardadas apenas na memória local do dispositivo (<code>localStorage</code> / <code>SharedPreferences</code> / <code>UserDefaults</code>). O utilizador pode apagar estes dados a qualquer momento limpando o histórico na app ou desinstalando a aplicação.</p>
+
+        <h2>4. Serviços públicos de terceiros consultados</h2>
+        <p>Para apresentar dados sísmicos e cartografia em tempo real, o dispositivo efetua pedidos HTTPS diretos às seguintes fontes públicas:</p>
+        <ul>
+          <li><strong>Catálogos sísmicos:</strong> USGS (United States Geological Survey), IPMA (Instituto Português do Mar e da Atmosfera), EMSC-CSEM (European-Mediterranean Seismological Centre) e GeoNet (Nova Zelândia).</li>
+          <li><strong>Mapas base e geocodificação inversa:</strong> CARTO, OpenStreetMap / Nominatim, Esri World Imagery e OpenTopoMap.</li>
+        </ul>
+        <p>Cada fornecedor pode receber o endereço IP técnico do pedido conforme a respetiva política de privacidade pública.</p>
+
+        <h2>5. Crianças e público geral</h2>
+        <p>A aplicação tem caráter informativo e científico, adequado a todos os públicos, e não recolhe intencionalmente quaisquer dados pessoais de menores.</p>
+
+        <h2>6. Contacto</h2>
+        <p>Para dúvidas relacionadas com privacidade ou com a aplicação, podes contactar o autor através do portfólio oficial: <a href="https://edgarfigueira.github.io/portfolio/contact.html" rel="noopener noreferrer">edgarfigueira.github.io/portfolio/contact.html</a> ou via <a href="https://github.com/edgarfigueira/earthquakes-app/issues" rel="noopener noreferrer">GitHub</a>.</p>
+      </article>
+
+      <!-- ENGLISH -->
+      <article id="policy-en" hidden>
+        <span class="pill-ok">No personal data collection · No ads · No tracking</span>
+        <h1>Privacy Policy</h1>
+        <p class="updated">App: <strong>Atlas Sísmico Global</strong> (<code>io.github.edgarfigueira.earthquakes</code>) · Last updated: December 20, 2026</p>
+
+        <h2>1. Plain Summary</h2>
+        <p><strong>Atlas Sísmico Global</strong> is a scientific and educational earthquake monitoring app created by <strong>Edgar Figueira</strong>. The app requires no account login, contains no advertising or analytics trackers, and <strong>does not collect, store, sell, or transmit personal data to developer servers</strong>.</p>
+
+        <h2>2. Optional Permissions &amp; Usage</h2>
+        <ul>
+          <li><strong>Location (GPS — optional):</strong> used only when you explicitly activate the geolocation button, sort earthquakes by distance, or set a local alert radius. Coordinates remain <strong>strictly on your device</strong> to compute distances to epicenters. When resolving a human-readable place name for your saved alert zone or location pin, only raw coordinates are sent to OpenStreetMap Nominatim with no personal identifiers.</li>
+          <li><strong>Notifications (optional):</strong> used only if you enable Seismic Alerts. Periodic checks run directly on your device (Android WorkManager / iOS Background Refresh) with no third-party push servers.</li>
+          <li><strong>Internet &amp; Network State:</strong> required to fetch public earthquake feeds and map tiles.</li>
+        </ul>
+
+        <h2>3. On-Device Storage</h2>
+        <p>Your preferences (language, light/dark theme, basemap, alert filters, and a 7-day local alert history log) are stored exclusively on your device (<code>localStorage</code> / <code>SharedPreferences</code> / <code>UserDefaults</code>). You can erase this data at any time inside the app or by uninstalling the app.</p>
+
+        <h2>4. Public Third-Party Data Providers</h2>
+        <p>To display live seismic data and maps, your device makes direct HTTPS requests to public scientific and cartographic endpoints:</p>
+        <ul>
+          <li><strong>Seismic catalogs:</strong> USGS (United States Geological Survey), IPMA (Portuguese Institute for Sea and Atmosphere), EMSC-CSEM (European-Mediterranean Seismological Centre), and GeoNet (New Zealand).</li>
+          <li><strong>Basemaps &amp; reverse geocoding:</strong> CARTO, OpenStreetMap / Nominatim, Esri World Imagery, and OpenTopoMap.</li>
+        </ul>
+        <p>These public providers receive standard technical HTTP request metadata (such as IP address) under their own privacy policies.</p>
+
+        <h2>5. Children's Privacy</h2>
+        <p>The app is educational and suitable for general audiences and does not knowingly collect any personal information from children.</p>
+
+        <h2>6. Contact</h2>
+        <p>If you have questions regarding privacy, contact the developer at <a href="https://edgarfigueira.github.io/portfolio/contact.html" rel="noopener noreferrer">edgarfigueira.github.io/portfolio/contact.html</a> or on <a href="https://github.com/edgarfigueira/earthquakes-app/issues" rel="noopener noreferrer">GitHub</a>.</p>
+      </article>
+
+      <div class="footer-links">
+        <a href="./index.html">← Abrir Atlas Sísmico Global</a>
+        <a href="https://edgarfigueira.github.io/portfolio/earthquakes.html" rel="noopener noreferrer">Portfólio Científico</a>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const buttons = document.querySelectorAll(".lang-btn");
+    const ptEl = document.getElementById("policy-pt");
+    const enEl = document.getElementById("policy-en");
+    function setLang(lang) {
+      const isEn = lang === "en";
+      ptEl.hidden = isEn;
+      enEl.hidden = !isEn;
+      document.documentElement.lang = isEn ? "en" : "pt";
+      buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+    }
+    buttons.forEach((b) => b.addEventListener("click", () => setLang(b.dataset.lang)));
+    const qLang = new URLSearchParams(location.search).get("lang");
+    if (qLang === "en" || (!qLang && (navigator.language || "").toLowerCase().startsWith("en"))) {
+      setLang("en");
+    }
+  </script>
+</body>
+</html>

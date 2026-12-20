@@ -181,3 +181,19 @@ if (!existingProguard.includes("SeismicAlertWorker")) {
   fs.writeFileSync(proguardPath, existingProguard + keepRules, "utf8");
   console.log("Appended SeismicAlerts keep rules to android/app/proguard-rules.pro");
 }
+
+// 6. Enforce Google Play 2026 mandatory Target API 36 (Android 16) in android/variables.gradle
+const variablesGradlePath = path.join(root, "android", "variables.gradle");
+if (fs.existsSync(variablesGradlePath)) {
+  let varsGradle = fs.readFileSync(variablesGradlePath, "utf8");
+  const ensureMinSdkValue = (content, key, minVal) =>
+    content.replace(new RegExp(`(${key}\\s*=\\s*)(\\d+)`), (_, prefix, cur) => {
+      const next = Math.max(Number(cur), minVal);
+      return `${prefix}${next}`;
+    });
+  varsGradle = ensureMinSdkValue(varsGradle, "compileSdkVersion", 36);
+  varsGradle = ensureMinSdkValue(varsGradle, "targetSdkVersion", 36);
+  fs.writeFileSync(variablesGradlePath, varsGradle, "utf8");
+  console.log("Verified compileSdkVersion/targetSdkVersion >= 36 in android/variables.gradle");
+}
+

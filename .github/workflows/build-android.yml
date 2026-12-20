@@ -66,15 +66,15 @@ jobs:
       - name: Sync web app & native plugins to Android
         run: npx cap sync android
 
-      - name: Build test Debug APK (ready to install & validate)
+      - name: Build test Debug APK & verify App Bundle (.aab) pipeline
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug bundleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk ../dist/atlas-sismico-debug.apk
-          ls -lh ../dist/atlas-sismico-debug.apk
+          ls -lh ../dist/atlas-sismico-debug.apk app/build/outputs/bundle/debug/app-debug.aab
 
-      - name: Build signed Release APK (optional — when GitHub Secrets are configured)
+      - name: Build signed Release APK & Google Play AAB (when GitHub Secrets are configured)
         id: signed_release
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -83,18 +83,19 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
-            echo "Signing secrets detected — building signed release APK..."
+            echo "Signing secrets detected — building signed Release APK + Google Play App Bundle (.aab)..."
             KS_PATH="${RUNNER_TEMP}/release-upload.keystore"
             echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KS_PATH"
             export ANDROID_KEYSTORE_PATH="$KS_PATH"
             cd android
-            ./gradlew assembleRelease --no-daemon
+            ./gradlew assembleRelease bundleRelease --no-daemon
             cp app/build/outputs/apk/release/app-release.apk ../dist/atlas-sismico-release.apk
+            cp app/build/outputs/bundle/release/app-release.aab ../dist/atlas-sismico-playstore.aab
             rm -f "$KS_PATH"
             echo "signed=true" >> "$GITHUB_OUTPUT"
-            ls -lh ../dist/atlas-sismico-release.apk
+            ls -lh ../dist/atlas-sismico-release.apk ../dist/atlas-sismico-playstore.aab
           else
-            echo "No signing secrets configured — skipping signed release APK (debug APK is ready for testing)."
+            echo "No signing secrets configured — skipping signed Release APK & Play Store AAB (debug APK is ready for testing)."
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
 
@@ -103,6 +104,14 @@ jobs:
         with:
           name: atlas-sismico-android-apk
           path: dist/*.apk
+          retention-days: 90
+
+      - name: Upload Signed Google Play App Bundle (.aab) Artifact
+        if: steps.signed_release.outputs.signed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: atlas-sismico-google-play-aab
+          path: dist/atlas-sismico-playstore.aab
           retention-days: 90
 
       - name: Upload Standalone PWA Web Bundle Artifact
@@ -127,10 +136,13 @@ jobs:
             TITLE="Atlas Sísmico — Última Compilação (build #${GITHUB_RUN_NUMBER})"
           fi
 
-          NOTES="Compilação automática do **Atlas Sísmico Global** (Android APK + PWA Web).\n\n- **Android (teste rápido):** descarrega \`atlas-sismico-debug.apk\`\n- **Website / PWA (iPhone, iPad e web):** descarrega \`atlas-sismico-pwa-web.zip\` e coloca o conteúdo numa pasta do teu site.\n\nConsulta o ficheiro [README_PASSO_A_PASSO.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/README_PASSO_A_PASSO.md) para instruções simples."
+          NOTES="Compilação automática do **Atlas Sísmico Global** (Android APK + Google Play AAB + PWA Web).\n\n- **Android (teste rápido):** descarrega \`atlas-sismico-debug.apk\`\n- **Website / PWA (iPhone, iPad e web):** descarrega \`atlas-sismico-pwa-web.zip\` ou acede em https://edgarfigueira.github.io/earthquakes-app/\n\nConsulta [README_PASSO_A_PASSO.md](https://github.com/${GITHUB_REPOSITORY}/blob/setup-initial/README_PASSO_A_PASSO.md) e [GUIA_GOOGLE_PLAY.md](https://github.com/${GITHUB_REPOSITORY}/blob/setup-initial/GUIA_GOOGLE_PLAY.md)."
 
           if [ -f dist/atlas-sismico-release.apk ]; then
             NOTES="${NOTES}\n- **Android (versão final assinada):** \`atlas-sismico-release.apk\`"
+          fi
+          if [ -f dist/atlas-sismico-playstore.aab ]; then
+            NOTES="${NOTES}\n- **Google Play Store (App Bundle assinado):** \`atlas-sismico-playstore.aab\`"
           fi
 
           if gh release view "$TAG" >/dev/null 2>&1; then
