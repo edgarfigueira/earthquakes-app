@@ -32,6 +32,7 @@ import {
   state,
   subscribe
 } from "./state.js";
+import { initAlertsController } from "./ui/alertsController.js";
 import { initCrossSection } from "./ui/crossSection.js";
 import { initDetailSheet } from "./ui/detailSheet.js";
 import { initDisambiguationPicker } from "./ui/disambiguationPicker.js";
@@ -46,13 +47,14 @@ import { initThemeController } from "./ui/theme.js";
 import { initTimelineDock } from "./ui/timelineDock.js";
 import { showToast } from "./ui/toast.js";
 import { initTutorial } from "./ui/tutorial.js";
-import { formatCoords, translatePlateName } from "./utils/cartography.js";
+import { formatCoords, haversineKm, translatePlateName } from "./utils/cartography.js";
 import { formatInt, formatShortUtc } from "./utils/format.js";
 import {
   computeTotalRadiatedEnergy,
   detectSeismicSwarm,
   playSeismicChime
 } from "./utils/observatory.js";
+import { alertPayloadToFeature } from "./utils/seismicAlerts.js";
 import { fetchUnifiedSeismicFeed, loadLastLiveSnapshot } from "./utils/seismicFeeds.js";
 import { fetchHistoricalUsgsCatalog, fetchJsonAsset, getMmiColor } from "./utils/usgsArchive.js";
 
@@ -889,6 +891,106 @@ function bootstrap() {
     if (window.innerWidth < 768) sheetController.close();
   });
 
+  /* ---------- Seismic Alerts Controller & Tap-to-Epicenter Deep Linking ---------- */
+
+  async function openAlertEpicenter(payload) {
+    if (!payload) return;
+    if (entryOverlay) entryOverlay.hidden = true;
+    toolsSheet.close();
+    disambigPicker.close();
+    methodology.close();
+    if (tutorial.isOpen()) tutorial.close({ persist: false });
+    if (window.innerWidth < 768) {
+      sheetController.close();
+      timelineDock.close();
+    }
+
+    if (state.appMode !== "live") {
+      setAppMode("live");
+      syncModeUI("live");
+    }
+
+    const srcParts = String(payload.source || "")
+      .toLowerCase()
+      .split("+")
+      .map((s) => s.trim())
+      .filter((s) => ["usgs", "ipma", "emsc", "geonet"].includes(s));
+    let sourcesChanged = false;
+    const nextSources = new Set(state.activeSources);
+    for (const s of srcParts) {
+      if (!nextSources.has(s)) {
+        nextSources.add(s);
+        sourcesChanged = true;
+      }
+    }
+
+    const findMatch = () => {
+      if (!state.features.length) return null;
+      const byId = state.features.find((f) => f.id === payload.id);
+      if (byId) return byId;
+      const pLat = Number(payload.lat);
+      const pLng = Number(payload.lng);
+      const pTime = Number(payload.time || 0);
+      if (!Number.isFinite(pLat) || !Number.isFinite(pLng)) return null;
+      return (
+        state.features.find((f) => {
+          const [lng, lat] = f.geometry?.coordinates || [];
+          const dt = Math.abs((f.properties?.time || 0) - pTime);
+          return dt <= 90_000 && haversineKm(pLat, pLng, lat, lng) <= 50;
+        }) || null
+      );
+    };
+
+    const targetFeature = findMatch() || alertPayloadToFeature(payload);
+    if (targetFeature) {
+      eqLayer.selectEarthquake(targetFeature, { shouldFly: true });
+    }
+
+    if (payload.alertCount > 1) {
+      showToast(
+        t("alerts_opened_group_toast", {
+          count: payload.alertCount,
+          mag: Number(payload.mag ?? 0).toFixed(1)
+        }),
+        "info",
+        3400
+      );
+    }
+
+    if (state.isOnline && (sourcesChanged || !findMatch())) {
+      await loadSeismicFeed({
+        feedKey: state.feedKey || "day",
+        activeSources: nextSources,
+        forceRefresh: true,
+        silent: true
+      });
+      const hydrated = findMatch();
+      if (hydrated) {
+        eqLayer.selectEarthquake(hydrated, { shouldFly: false });
+      }
+    }
+  }
+
+  const alertsController = initAlertsController({
+    map,
+    onBeforeOpen: () => {
+      toolsSheet.close();
+      disambigPicker.close();
+      if (window.innerWidth < 768) {
+        sheetController.close();
+        timelineDock.close();
+      }
+    },
+    onOpenAlertEvent: openAlertEpicenter,
+    onRequestLiveRefresh: () =>
+      loadSeismicFeed({
+        feedKey: state.feedKey || "day",
+        activeSources: state.activeSources,
+        forceRefresh: true,
+        silent: true
+      })
+  });
+
   /* ---------- Android Back Button & Keyboard Escape Stack ---------- */
 
   let lastBackPressMs = 0;
@@ -900,6 +1002,10 @@ function bootstrap() {
     }
     if (methodology.isOpen()) {
       methodology.close();
+      return true;
+    }
+    if (alertsController.isOpen()) {
+      alertsController.close();
       return true;
     }
     if (disambigPicker.isOpen()) {

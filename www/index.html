@@ -162,6 +162,14 @@
         </svg>
       </button>
 
+      <button type="button" class="map-tool-btn" data-action="alerts" data-eq-i18n-title="alerts_title" data-eq-i18n-aria="alerts_title" title="Alertas sísmicos" aria-label="Alertas sísmicos" aria-pressed="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+        </svg>
+        <span class="alert-bell-dot" aria-hidden="true"></span>
+      </button>
+
       <button type="button" class="map-tool-btn" data-action="observatory" data-eq-i18n-title="obs_live_toggle" data-eq-i18n-aria="obs_live_toggle" title="Modo Observatório (60s)" aria-label="Modo Observatório (60s)" aria-pressed="false">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="2" fill="currentColor" />
@@ -197,6 +205,13 @@
 
     <!-- Smartphone Quick Map FABs (Thumb Zone Right) -->
     <div class="mobile-map-fabs mobile-only">
+      <button type="button" class="map-tool-btn map-fab-btn" data-action="alerts" data-eq-i18n-aria="alerts_title" aria-label="Alertas sísmicos" aria-pressed="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+        </svg>
+        <span class="alert-bell-dot" aria-hidden="true"></span>
+      </button>
       <button type="button" class="map-tool-btn map-fab-btn" data-action="locate" data-eq-i18n-aria="geolocation" aria-label="Geolocalização" aria-pressed="false">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="3" />
@@ -630,6 +645,10 @@
         </div>
 
         <div class="tools-action-list">
+          <button type="button" class="tool-row-btn" data-action="alerts">
+            <strong data-eq-i18n="alerts_title">Alertas sísmicos</strong>
+            <span id="tools-alerts-summary" data-eq-i18n="alerts_summary_off">Desativados · Configurar notificações</span>
+          </button>
           <button type="button" class="tool-row-btn" data-action="cross-section">
             <strong data-eq-i18n="xsec_toggle">Corte em profundidade (2D)</strong>
             <span data-eq-i18n="tools_xsec_desc">Desenha um corte A→B para ver o perfil em profundidade</span>
@@ -658,6 +677,96 @@
             <strong data-eq-i18n="btn_restart_tutorial">Tutorial guiado</strong>
             <span data-eq-i18n="tools_tutorial_desc">Rever guia rápido da aplicação</span>
           </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seismic Alerts Configuration Bottom Sheet (Option A — Zero-Server Native WorkManager + Smart Grouping) -->
+    <div id="alerts-backdrop" class="sheet-scrim" aria-hidden="true"></div>
+    <section id="alerts-sheet" class="picker-sheet alerts-sheet" role="dialog" aria-modal="true" aria-labelledby="alerts-sheet-title" aria-hidden="true">
+      <div class="picker-head">
+        <div>
+          <h2 id="alerts-sheet-title" class="picker-title" data-eq-i18n="alerts_title">Alertas sísmicos</h2>
+          <p class="picker-subtitle" data-eq-i18n="alerts_subtitle">Notificações inteligentes com resumo agrupado</p>
+        </div>
+        <button id="alerts-close-btn" type="button" class="detail-close-btn" data-eq-i18n-aria="close_panel" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="tools-sheet-body alerts-sheet-body">
+        <!-- Master Enable Toggle -->
+        <label class="alerts-switch-card" for="alerts-enable-toggle">
+          <div class="alerts-switch-copy">
+            <div class="alerts-switch-title-row">
+              <strong data-eq-i18n="alerts_enable_label">Notificações de novos sismos</strong>
+              <span id="alerts-status-pill" class="status-pill">Inativo</span>
+            </div>
+            <span class="alerts-switch-sub" data-eq-i18n="alerts_enable_sub">Agrupa vários sismos numa só notificação e abre o epicentro ao tocar.</span>
+          </div>
+          <span class="alerts-toggle-wrap">
+            <input id="alerts-enable-toggle" type="checkbox" class="alerts-toggle-input" />
+            <span class="alerts-toggle-track" aria-hidden="true"></span>
+          </span>
+        </label>
+
+        <!-- Permission Denied Recovery Banner -->
+        <div id="alerts-perm-banner" class="alerts-perm-banner" hidden>
+          <span data-eq-i18n="alerts_perm_banner_text">As notificações estão bloqueadas nas definições do dispositivo.</span>
+          <button id="alerts-perm-btn" type="button" class="btn-secondary alerts-perm-btn" data-eq-i18n="alerts_perm_open_settings">Ativar notificações</button>
+        </div>
+
+        <!-- 1. Minimum Magnitude -->
+        <div class="alerts-section">
+          <span class="alerts-label" data-eq-i18n="alerts_min_mag_heading">Magnitude mínima</span>
+          <div id="alerts-mag-group" class="alerts-chip-grid" role="group" data-eq-i18n-aria="alerts_min_mag_heading" aria-label="Magnitude mínima"></div>
+          <p id="alerts-allmag-hint" class="alerts-hint" hidden data-eq-i18n="alerts_allmag_hint">Com "Todos" em modo global podem ocorrer muitos registos; serão agrupados num resumo.</p>
+        </div>
+
+        <!-- 2. Agencies / Providers -->
+        <div class="alerts-section">
+          <span class="alerts-label" data-eq-i18n="alerts_sources_heading">Fornecedores</span>
+          <div id="alerts-source-group" class="source-pill-group" role="group" data-eq-i18n-aria="alerts_sources_heading" aria-label="Fornecedores"></div>
+        </div>
+
+        <!-- 3. Geographic Zone (Global vs Local Radius) -->
+        <div class="alerts-section">
+          <span class="alerts-label" data-eq-i18n="alerts_zone_heading">Zona de monitorização</span>
+          <div id="alerts-zone-mode-group" class="segmented-control" role="group" data-eq-i18n-aria="alerts_zone_heading" aria-label="Zona de monitorização">
+            <button type="button" class="seg-btn" data-alert-zone="global" aria-pressed="true" data-eq-i18n="alerts_zone_global">Global</button>
+            <button type="button" class="seg-btn" data-alert-zone="radius" aria-pressed="false" data-eq-i18n="alerts_zone_radius">Raio local</button>
+          </div>
+
+          <div id="alerts-radius-box" class="alerts-zone-card" hidden>
+            <div id="alerts-radius-group" class="alerts-chip-grid alerts-chip-grid--4" role="group" data-eq-i18n-aria="alerts_radius_aria" aria-label="Raio em quilómetros"></div>
+            <div class="alerts-zone-ref">
+              <span class="alerts-zone-ref-label" data-eq-i18n="alerts_zone_ref_label">Ponto de referência</span>
+              <span id="alerts-zone-location-text" class="mono alerts-zone-coords">—</span>
+            </div>
+            <div class="alerts-zone-actions">
+              <button id="alerts-zone-gps-btn" type="button" class="btn-secondary alerts-zone-btn" data-eq-i18n="alerts_zone_use_gps">Usar o meu GPS</button>
+              <button id="alerts-zone-center-btn" type="button" class="btn-secondary alerts-zone-btn" data-eq-i18n="alerts_zone_use_map">Usar centro do mapa</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Background Polling Interval (Native Android) -->
+        <div id="alerts-interval-wrap" class="alerts-section">
+          <span class="alerts-label" data-eq-i18n="alerts_interval_heading">Verificação em segundo plano</span>
+          <div id="alerts-interval-group" class="segmented-control" role="group" data-eq-i18n-aria="alerts_interval_heading" aria-label="Verificação em segundo plano"></div>
+        </div>
+
+        <!-- Immediate Check & Test Actions -->
+        <div class="alerts-footer-actions">
+          <button id="alerts-check-now-btn" type="button" class="btn-secondary" data-eq-i18n="alerts_check_now_btn">Verificar agora</button>
+          <button id="alerts-test-btn" type="button" class="btn-primary-eq" data-eq-i18n="alerts_test_btn">Enviar teste</button>
+        </div>
+
+        <div class="alerts-meta-footer">
+          <span id="alerts-last-check" class="mono alerts-last-check"></span>
+          <p id="alerts-bg-note" class="alerts-meta-note" data-eq-i18n="alerts_bg_note_native">Em segundo plano o Android verifica periodicamente (mín. 15 min) para poupar bateria.</p>
         </div>
       </div>
     </section>

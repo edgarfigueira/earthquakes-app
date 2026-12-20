@@ -11,7 +11,8 @@ Aplicação geográfica interativa de monitorização sísmica em tempo real (**
 - **Lista pesquisável e ordenável** (Recentes / Magnitude / Mais próximos com GPS) + cálculo da distância do utilizador ao epicentro.
 - **Corte 2D Wadati–Benioff tátil** (colocação de pontos por toque + arrasto tátil sobre o perfil sincronizado com o mapa).
 - **Resiliência WebView & Offline:** pedidos externos via `CapacitorHttp` nativo (zero bloqueios CORS em Android), mapas base sem chaves de API compatíveis com WebView, bibliotecas Leaflet empacotadas localmente (zero CDN) e aviso explícito de dados guardados quando sem internet.
-- **Integração nativa Android:** gestão progressiva do botão/gesto **Voltar**, permissões nativas de GPS, partilha nativa, *haptics* subtis e sincronização da barra de estado Claro/Escuro.
+- **Alertas sísmicos locais (sem servidor):** verificação periódica nativa em segundo plano no Android (`WorkManager`, a partir de 15 min) com filtros de magnitude mínima (incluindo *Todos*), seleção de fornecedores (**IPMA, USGS, EMSC, GeoNet**), zona global ou raio local (GPS ou centro do mapa), resumo agrupado inteligente e abertura direta no epicentro ao tocar na notificação.
+- **Integração nativa Android:** gestão progressiva do botão/gesto **Voltar**, permissões nativas de GPS e notificações (Android 13+), partilha nativa, *haptics* subtis e sincronização da barra de estado Claro/Escuro.
 - **8 idiomas completos:** PT, ES, EN, DE, FR, IT, NO, 中文.
 
 ## Desenvolvimento Local (Opcional)

@@ -6,7 +6,7 @@
     "androidScheme": "https"
   },
   "android": {
-    "appendUserAgent": "AtlasSismicoApp/1.0 (+https://github.com/edgarfigueira/earthquakes-app)",
+    "appendUserAgent": "AtlasSismicoApp/1.1 (+https://github.com/edgarfigueira/earthquakes-app)",
     "backgroundColor": "#161a22",
     "allowMixedContent": false,
     "captureInput": true,

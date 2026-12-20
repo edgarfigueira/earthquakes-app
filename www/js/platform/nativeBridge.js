@@ -255,6 +255,186 @@ export async function stopLocationWatch(handle) {
   }
 }
 
+export async function getCurrentLocationOnce() {
+  const geoPlugin = getPlugin("Geolocation");
+  if (geoPlugin && isNativeApp()) {
+    const perms = await geoPlugin.checkPermissions();
+    const granted =
+      perms?.location === "granted" || perms?.coarseLocation === "granted";
+    if (!granted) {
+      const req = await geoPlugin.requestPermissions({
+        permissions: ["location", "coarseLocation"]
+      });
+      if (req?.location !== "granted" && req?.coarseLocation !== "granted") {
+        const err = new Error("Location permission denied");
+        err.code = 1;
+        throw err;
+      }
+    }
+    const pos = await geoPlugin.getCurrentPosition({
+      enableHighAccuracy: false,
+      timeout: 18000,
+      maximumAge: 60000
+    });
+    if (!pos?.coords) throw new Error("Location unavailable");
+    return {
+      lat: pos.coords.latitude,
+      lng: pos.coords.longitude,
+      accuracy: pos.coords.accuracy ?? null
+    };
+  }
+
+  if (typeof navigator === "undefined" || !navigator.geolocation) {
+    const err = new Error("Geolocation unsupported");
+    err.code = 0;
+    throw err;
+  }
+
+  return new Promise((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(
+      (pos) =>
+        resolve({
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          accuracy: pos.coords.accuracy ?? null
+        }),
+      (err) => reject(err),
+      { enableHighAccuracy: false, timeout: 18000, maximumAge: 60000 }
+    );
+  });
+}
+
+/* ---------- Native Android Seismic Alerts (WorkManager + Notifications) ---------- */
+
+export function hasNativeSeismicAlerts() {
+  return Boolean(isNativeApp() && getPlugin("SeismicAlerts"));
+}
+
+export async function alertsGetNativeStatus() {
+  const plugin = getPlugin("SeismicAlerts");
+  if (!plugin?.getStatus) return null;
+  try {
+    return await plugin.getStatus();
+  } catch {
+    return null;
+  }
+}
+
+export async function alertsCheckPermission() {
+  const plugin = getPlugin("SeismicAlerts");
+  if (plugin?.checkPermissions && isNativeApp()) {
+    try {
+      const res = await plugin.checkPermissions();
+      return res?.notifications || "prompt";
+    } catch {
+      return "prompt";
+    }
+  }
+  if (typeof Notification === "undefined") return "unsupported";
+  if (Notification.permission === "granted") return "granted";
+  if (Notification.permission === "denied") return "denied";
+  return "prompt";
+}
+
+export async function alertsRequestPermission() {
+  const plugin = getPlugin("SeismicAlerts");
+  if (plugin?.requestPermissions && isNativeApp()) {
+    try {
+      const res = await plugin.requestPermissions();
+      return res?.notifications || "denied";
+    } catch {
+      return "denied";
+    }
+  }
+  if (typeof Notification === "undefined") return "unsupported";
+  try {
+    const res = await Notification.requestPermission();
+    return res === "granted" ? "granted" : res === "denied" ? "denied" : "prompt";
+  } catch {
+    return "denied";
+  }
+}
+
+export async function alertsOpenNativeSettings() {
+  const plugin = getPlugin("SeismicAlerts");
+  if (!plugin?.openNotificationSettings) return false;
+  try {
+    await plugin.openNotificationSettings();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function alertsConfigureNative(config, seedSeen = []) {
+  const plugin = getPlugin("SeismicAlerts");
+  if (!plugin?.configure) return null;
+  try {
+    return await plugin.configure({
+      ...config,
+      seedSeen
+    });
+  } catch (err) {
+    console.warn("Native SeismicAlerts.configure failed:", err);
+    return null;
+  }
+}
+
+export async function alertsMarkSeenNative(events = []) {
+  const plugin = getPlugin("SeismicAlerts");
+  if (!plugin?.markSeen || !events.length) return;
+  try {
+    await plugin.markSeen({ events });
+  } catch {
+    /* ignore */
+  }
+}
+
+export async function alertsCheckNowNative() {
+  const plugin = getPlugin("SeismicAlerts");
+  if (!plugin?.checkNow) return null;
+  return plugin.checkNow();
+}
+
+export async function alertsSendTestNative(events = [], lang = "pt") {
+  const plugin = getPlugin("SeismicAlerts");
+  if (!plugin?.sendTestNotification) return null;
+  return plugin.sendTestNotification({ events, lang });
+}
+
+export async function alertsShowForegroundNative(events = []) {
+  const plugin = getPlugin("SeismicAlerts");
+  if (!plugin?.showForegroundAlert || !events.length) return null;
+  try {
+    return await plugin.showForegroundAlert({ events });
+  } catch {
+    return null;
+  }
+}
+
+export async function alertsGetPendingTapNative() {
+  const plugin = getPlugin("SeismicAlerts");
+  if (!plugin?.getPendingTap) return null;
+  try {
+    const res = await plugin.getPendingTap();
+    return res?.event || null;
+  } catch {
+    return null;
+  }
+}
+
+export function alertsAddTapListener(callback) {
+  const plugin = getPlugin("SeismicAlerts");
+  if (!plugin?.addListener) return null;
+  try {
+    return plugin.addListener("alertTapped", (payload) => {
+      if (payload?.id) callback?.(payload);
+    });
+  } catch {
+    return null;
+  }
+}
+
 /* ---------- Safe Service Worker Registration (Web PWA Only) ---------- */
 
 export function registerPwaServiceWorker() {
