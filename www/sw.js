@@ -9,7 +9,7 @@
  *   presented as live and respecting OSM/Esri tile caching headers.
  */
 
-const SHELL_CACHE = "atlas-sismico-shell-v1.1.0";
+const SHELL_CACHE = "atlas-sismico-shell-v1.1.1";
 
 const PRECACHE_URLS = [
   "./",

@@ -795,6 +795,42 @@
     <!-- Non-blocking ARIA Live Toast Region -->
     <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
 
+    <!-- Visual 2-Step iOS / iPadOS Safari Home Screen Install Card -->
+    <aside id="ios-install-banner" class="ios-install-banner" role="region" aria-labelledby="ios-install-title" hidden>
+      <div class="ios-install-head">
+        <img class="ios-install-icon" src="./icons/icon-192.png" width="42" height="42" alt="" aria-hidden="true" />
+        <div class="ios-install-title-wrap">
+          <strong id="ios-install-title" class="ios-install-title">Instalar no iPhone / iPad</strong>
+          <p id="ios-install-note" class="ios-install-note"></p>
+        </div>
+        <button id="ios-install-close" type="button" class="detail-close-btn" data-eq-i18n-aria="close_panel" aria-label="Fechar">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <ol id="ios-install-steps" class="ios-install-steps">
+        <li>
+          <span class="ios-install-step-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v12" /><polyline points="8 7 12 3 16 7" />
+              <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+            </svg>
+          </span>
+          <span id="ios-install-step-1">Toca no ícone Partilhar na barra do Safari</span>
+        </li>
+        <li>
+          <span class="ios-install-step-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="4" />
+              <line x1="12" y1="8" x2="12" y2="16" /><line x1="8" y1="12" x2="16" y2="12" />
+            </svg>
+          </span>
+          <span id="ios-install-step-2">Escolhe «Adicionar ao ecrã principal»</span>
+        </li>
+      </ol>
+    </aside>
+
     <!-- Entry Mode Selector (Live Monitoring vs Historical Exploration) -->
     <div id="mode-entry-overlay" class="mode-entry-overlay" role="dialog" aria-modal="true" aria-labelledby="mode-entry-title">
       <div class="mode-entry-dialog">

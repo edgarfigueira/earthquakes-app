@@ -38,6 +38,7 @@ import { initDetailSheet } from "./ui/detailSheet.js";
 import { initDisambiguationPicker } from "./ui/disambiguationPicker.js";
 import { initFileIO } from "./ui/fileIO.js";
 import { initFiltersUI } from "./ui/filters.js";
+import { initIosInstallBanner } from "./ui/iosInstallBanner.js";
 import { initLayerPanelUI } from "./ui/layerPanel.js";
 import { initLegendUI } from "./ui/legend.js";
 import { initMethodologyModal } from "./ui/methodology.js";
@@ -991,11 +992,17 @@ function bootstrap() {
       })
   });
 
+  const iosInstallBanner = initIosInstallBanner();
+
   /* ---------- Android Back Button & Keyboard Escape Stack ---------- */
 
   let lastBackPressMs = 0;
 
   function handleDismissAction({ allowExitPrompt = false } = {}) {
+    if (iosInstallBanner.isOpen()) {
+      iosInstallBanner.close({ persist: true });
+      return true;
+    }
     if (tutorial.isOpen()) {
       tutorial.close({ persist: true });
       return true;
@@ -1085,6 +1092,15 @@ function bootstrap() {
     }
     const mParam = params.get("mode");
     if (mParam === "historical" || mParam === "live") initialMode = mParam;
+  }
+
+  // If opened from the portfolio's iOS install button (?install=ios), show the live map right behind the install card
+  try {
+    if (!initialMode && new URLSearchParams(window.location.search).get("install") === "ios") {
+      initialMode = "live";
+    }
+  } catch {
+    /* ignore */
   }
 
   if (initialMode) {

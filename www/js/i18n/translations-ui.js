@@ -428,7 +428,13 @@ export const UI_TRANSLATIONS = {
     "alerts_depth_short": "Prof.",
     "alerts_dist_away": "a {km} km",
     "alerts_opened_group_toast": "{count} novos sismos — a mostrar o mais forte (M {mag})",
-    "alerts_bg_note_ios": "Em segundo plano o iOS verifica periodicamente segundo a gestão do sistema para poupar bateria."
+    "alerts_bg_note_ios": "Em segundo plano o iOS verifica periodicamente segundo a gestão do sistema para poupar bateria.",
+    "ios_install_title": "Instalar no iPhone / iPad",
+    "ios_install_note_ios": "Abre em ecrã inteiro como uma app nativa — gratuito e sem App Store.",
+    "ios_install_note_desktop": "Abre este endereço no Safari do teu iPhone ou iPad e escolhe «Adicionar ao ecrã principal».",
+    "ios_install_step1_safari": "Toca no botão Partilhar (↑) na barra do Safari",
+    "ios_install_step1_other": "Abre este link no Safari e toca em Partilhar (↑)",
+    "ios_install_step2": "Escolhe «Adicionar ao ecrã principal» e confirma"
   },
   "es": {
     "meta_title": "Sismos USGS + IPMA — Atlas Sísmico Interactivo",
@@ -842,7 +848,13 @@ export const UI_TRANSLATIONS = {
     "alerts_depth_short": "Prof.",
     "alerts_dist_away": "a {km} km",
     "alerts_opened_group_toast": "{count} nuevos sismos — mostrando el más fuerte (M {mag})",
-    "alerts_bg_note_ios": "En segundo plano iOS comprueba periódicamente según la gestión del sistema para ahorrar batería."
+    "alerts_bg_note_ios": "En segundo plano iOS comprueba periódicamente según la gestión del sistema para ahorrar batería.",
+    "ios_install_title": "Instalar en iPhone / iPad",
+    "ios_install_note_ios": "Se abre a pantalla completa como una app nativa — gratis y sin App Store.",
+    "ios_install_note_desktop": "Abre esta dirección en Safari en tu iPhone o iPad y elige «Añadir a pantalla de inicio».",
+    "ios_install_step1_safari": "Toca el botón Compartir (↑) en la barra de Safari",
+    "ios_install_step1_other": "Abre este enlace en Safari y toca Compartir (↑)",
+    "ios_install_step2": "Elige «Añadir a pantalla de inicio» y confirma"
   },
   "en": {
     "meta_title": "USGS + IPMA Earthquakes — Interactive Seismic Atlas",
@@ -1256,7 +1268,13 @@ export const UI_TRANSLATIONS = {
     "alerts_depth_short": "Depth",
     "alerts_dist_away": "{km} km away",
     "alerts_opened_group_toast": "{count} new earthquakes — showing strongest (M {mag})",
-    "alerts_bg_note_ios": "In the background, iOS checks periodically as scheduled by the system to preserve battery."
+    "alerts_bg_note_ios": "In the background, iOS checks periodically as scheduled by the system to preserve battery.",
+    "ios_install_title": "Install on iPhone / iPad",
+    "ios_install_note_ios": "Opens full-screen like a native app — free, no App Store needed.",
+    "ios_install_note_desktop": "Open this page in Safari on your iPhone or iPad and choose “Add to Home Screen”.",
+    "ios_install_step1_safari": "Tap the Share button (↑) in Safari’s toolbar",
+    "ios_install_step1_other": "Open this link in Safari and tap Share (↑)",
+    "ios_install_step2": "Tap “Add to Home Screen” and confirm"
   },
   "de": {
     "meta_title": "USGS + IPMA Erdbeben — Interaktiver Erdbebenatlas",
@@ -1670,7 +1688,13 @@ export const UI_TRANSLATIONS = {
     "alerts_depth_short": "Tiefe",
     "alerts_dist_away": "{km} km entfernt",
     "alerts_opened_group_toast": "{count} neue Erdbeben — stärkstes wird angezeigt (M {mag})",
-    "alerts_bg_note_ios": "Im Hintergrund prüft iOS akkuschonend regelmäßig gemäß der Systemsteuerung."
+    "alerts_bg_note_ios": "Im Hintergrund prüft iOS akkuschonend regelmäßig gemäß der Systemsteuerung.",
+    "ios_install_title": "Auf iPhone / iPad installieren",
+    "ios_install_note_ios": "Startet im Vollbild wie eine native App — kostenlos ohne App Store.",
+    "ios_install_note_desktop": "Öffne diese Seite in Safari auf deinem iPhone oder iPad und wähle „Zum Home-Bildschirm“.",
+    "ios_install_step1_safari": "Tippe auf Teilen (↑) in der Safari-Leiste",
+    "ios_install_step1_other": "Öffne diesen Link in Safari und tippe auf Teilen (↑)",
+    "ios_install_step2": "Wähle „Zum Home-Bildschirm“ und bestätige"
   },
   "fr": {
     "meta_title": "Séismes USGS + IPMA — Atlas Sismique Interactif",
@@ -2084,7 +2108,13 @@ export const UI_TRANSLATIONS = {
     "alerts_depth_short": "Prof.",
     "alerts_dist_away": "à {km} km",
     "alerts_opened_group_toast": "{count} nouveaux séismes — affichage du plus fort (M {mag})",
-    "alerts_bg_note_ios": "En arrière-plan, iOS vérifie périodiquement selon le système pour préserver la batterie."
+    "alerts_bg_note_ios": "En arrière-plan, iOS vérifie périodiquement selon le système pour préserver la batterie.",
+    "ios_install_title": "Installer sur iPhone / iPad",
+    "ios_install_note_ios": "S’ouvre en plein écran comme une app native — gratuit et sans App Store.",
+    "ios_install_note_desktop": "Ouvrez cette page dans Safari sur votre iPhone ou iPad puis choisissez « Sur l’écran d’accueil ».",
+    "ios_install_step1_safari": "Touchez Partager (↑) dans la barre de Safari",
+    "ios_install_step1_other": "Ouvrez ce lien dans Safari puis touchez Partager (↑)",
+    "ios_install_step2": "Choisissez « Sur l’écran d’accueil » et validez"
   },
   "it": {
     "meta_title": "Sismi USGS + IPMA — Atlante Sismico Interattivo",
@@ -2498,7 +2528,13 @@ export const UI_TRANSLATIONS = {
     "alerts_depth_short": "Prof.",
     "alerts_dist_away": "a {km} km",
     "alerts_opened_group_toast": "{count} nuovi terremoti — mostrato il più forte (M {mag})",
-    "alerts_bg_note_ios": "In background iOS controlla periodicamente secondo la gestione del sistema per risparmiare batteria."
+    "alerts_bg_note_ios": "In background iOS controlla periodicamente secondo la gestione del sistema per risparmiare batteria.",
+    "ios_install_title": "Installa su iPhone / iPad",
+    "ios_install_note_ios": "Si apre a schermo intero come un’app nativa — gratis e senza App Store.",
+    "ios_install_note_desktop": "Apri questo indirizzo in Safari sul tuo iPhone o iPad e scegli «Aggiungi alla schermata Home».",
+    "ios_install_step1_safari": "Tocca il pulsante Condividi (↑) nella barra di Safari",
+    "ios_install_step1_other": "Apri questo link in Safari e tocca Condividi (↑)",
+    "ios_install_step2": "Scegli «Aggiungi alla schermata Home» e conferma"
   },
   "no": {
     "meta_title": "USGS + IPMA Jordskjelv — Interaktivt Jordskjelvatlas",
@@ -2912,7 +2948,13 @@ export const UI_TRANSLATIONS = {
     "alerts_depth_short": "Dybde",
     "alerts_dist_away": "{km} km unna",
     "alerts_opened_group_toast": "{count} nye jordskjelv — viser sterkeste (M {mag})",
-    "alerts_bg_note_ios": "I bakgrunnen sjekker iOS periodisk etter systemets tidsplan for å spare batteri."
+    "alerts_bg_note_ios": "I bakgrunnen sjekker iOS periodisk etter systemets tidsplan for å spare batteri.",
+    "ios_install_title": "Installer på iPhone / iPad",
+    "ios_install_note_ios": "Åpnes i fullskjerm som en vanlig app — gratis uten App Store.",
+    "ios_install_note_desktop": "Åpne denne siden i Safari på iPhone eller iPad og velg «Legg til på Hjem-skjerm».",
+    "ios_install_step1_safari": "Trykk på Del-knappen (↑) i Safari",
+    "ios_install_step1_other": "Åpne denne lenken i Safari og trykk på Del (↑)",
+    "ios_install_step2": "Velg «Legg til på Hjem-skjerm» og bekreft"
   },
   "zh": {
     "meta_title": "USGS + IPMA 地震 — 交互式全球地震地图集",
@@ -3326,6 +3368,12 @@ export const UI_TRANSLATIONS = {
     "alerts_depth_short": "深度",
     "alerts_dist_away": "距此 {km} km",
     "alerts_opened_group_toast": "{count} 次新地震 — 正在显示最强一次（M {mag}）",
-    "alerts_bg_note_ios": "为节省电量，iOS 后台会按系统调度周期性检查新地震。"
+    "alerts_bg_note_ios": "为节省电量，iOS 后台会按系统调度周期性检查新地震。",
+    "ios_install_title": "安装到 iPhone / iPad",
+    "ios_install_note_ios": "全屏运行，体验如同原生应用 — 免费且无需 App Store。",
+    "ios_install_note_desktop": "请在 iPhone 或 iPad 的 Safari 中打开此页面，然后选择“添加到主屏幕”。",
+    "ios_install_step1_safari": "点击 Safari 工具栏中的“共享”按钮 (↑)",
+    "ios_install_step1_other": "在 Safari 中打开此链接并点击“共享”按钮 (↑)",
+    "ios_install_step2": "选择“添加到主屏幕”并确认"
   }
 };
