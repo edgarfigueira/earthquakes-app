@@ -311,38 +311,62 @@ export function findNearestFault(lat, lng, faultFeatures, maxRadiusKm = 500) {
 }
 
 /**
- * Play a soft, non-intrusive Web Audio harmonic chime scaled by magnitude & depth.
+ * Play a clear, pleasant multi-harmonic Web Audio seismic notification chime
+ * scaled by magnitude & depth (deeper = warmer/lower; M >= 4.0 = resonant double-tone).
  */
 let sharedAudioCtx = null;
-export function playSeismicChime(mag = 3, depthKm = 10) {
+
+export function unlockSeismicAudio() {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
+    if (!AudioCtx) return null;
     if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
     if (sharedAudioCtx.state === "suspended") {
       sharedAudioCtx.resume().catch(() => {});
     }
+    return sharedAudioCtx;
+  } catch {
+    return null;
+  }
+}
 
-    const now = sharedAudioCtx.currentTime;
-    const osc = sharedAudioCtx.createOscillator();
-    const gain = sharedAudioCtx.createGain();
+export function playSeismicChime(mag = 3.5, depthKm = 15) {
+  try {
+    const ctx = unlockSeismicAudio();
+    if (!ctx) return;
 
-    // Deeper quakes sound lower; higher magnitude slightly richer
-    const depthFactor = Math.min(1, Math.max(0, (depthKm || 10) / 300));
-    const baseFreq = 520 - depthFactor * 260 + Math.min(160, Math.max(0, (mag - 2) * 25));
+    const now = ctx.currentTime + 0.01;
+    const clampedMag = Number.isFinite(Number(mag)) ? Math.max(0.5, Math.min(9.5, Number(mag))) : 3.5;
+    const depthFactor = Math.min(1, Math.max(0, (Number(depthKm) || 15) / 300));
 
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(baseFreq, now);
-    osc.frequency.exponentialRampToValueAtTime(baseFreq * 0.72, now + 0.45);
+    const rootFreq = 540 - depthFactor * 200 + Math.min(180, Math.max(0, (clampedMag - 2) * 28));
+    const peakGain = Math.min(0.22, 0.14 + Math.max(0, clampedMag - 2.5) * 0.018);
 
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.exponentialRampToValueAtTime(0.07, now + 0.03);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+    const scheduleNote = (freq, startTime, duration, gainLevel, waveType = "sine") => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = waveType;
+      osc.frequency.setValueAtTime(freq, startTime);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.985, startTime + duration);
 
-    osc.connect(gain);
-    gain.connect(sharedAudioCtx.destination);
-    osc.start(now);
-    osc.stop(now + 0.52);
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.exponentialRampToValueAtTime(gainLevel, startTime + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(startTime);
+      osc.stop(startTime + duration + 0.02);
+    };
+
+    scheduleNote(rootFreq, now, 0.48, peakGain, "sine");
+    scheduleNote(rootFreq * 1.5, now, 0.34, peakGain * 0.32, "triangle");
+
+    if (clampedMag >= 4.0) {
+      const secondFreq = clampedMag >= 5.5 ? rootFreq * 1.334 : rootFreq * 1.25;
+      scheduleNote(secondFreq, now + 0.16, 0.56, peakGain * 0.92, "sine");
+      scheduleNote(secondFreq * 1.5, now + 0.16, 0.38, peakGain * 0.28, "triangle");
+    }
   } catch {
     /* ignore audio restrictions */
   }

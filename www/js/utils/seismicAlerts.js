@@ -12,6 +12,7 @@ import {
   hasNativeSeismicAlerts
 } from "../platform/nativeBridge.js";
 import { haversineKm } from "./cartography.js";
+import { playSeismicChime } from "./observatory.js";
 
 const CONFIG_STORAGE_KEY = "atlas-sismico-alerts-v1";
 const SEEN_STORAGE_KEY = "atlas-sismico-alerts-seen-v1";
@@ -350,6 +351,7 @@ export async function dispatchSmartAlert(
   }
 
   const primary = payloads[0];
+  playSeismicChime(primary.mag, primary.depth ?? 15);
   const magStr = `M ${Number(primary.mag ?? 0).toFixed(1)}`;
   const prefix = isTest ? `${t("alerts_test_prefix")} · ` : "";
 
