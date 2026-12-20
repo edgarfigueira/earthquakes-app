@@ -1,0 +1,33 @@
+{
+  "name": "earthquakes-app",
+  "version": "1.0.0",
+  "description": "Atlas Sísmico Global (USGS · IPMA · EMSC · GeoNet) — PWA + App Android (Capacitor) otimizada para toque em smartphone e tablet.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare:web": "node scripts/prepare-web.mjs",
+    "configure:android": "node scripts/configure-android.mjs",
+    "assets:android": "capacitor-assets generate --android",
+    "cap:sync": "npm run prepare:web && npx cap sync android",
+    "serve": "npx serve www -l 4173",
+    "check": "node scripts/check-syntax.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/app": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/geolocation": "^8.0.0",
+    "@capacitor/haptics": "^8.0.0",
+    "@capacitor/network": "^8.0.0",
+    "@capacitor/share": "^8.0.0",
+    "@capacitor/splash-screen": "^8.0.0",
+    "@capacitor/status-bar": "^8.0.0",
+    "@tmcw/togeojson": "^5.8.1",
+    "leaflet": "^1.9.4",
+    "leaflet.heat": "^0.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.0.0"
+  }
+}

@@ -1,0 +1,141 @@
+name: Build Android APK & PWA Bundle
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publicar/atualizar GitHub Release com o .apk e a PWA"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    name: Build APK (Capacitor 8) & PWA
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run syntax, manifest & 8-language validation checks
+        run: npm run check
+
+      - name: Bundle local vendored GIS libraries (zero CDN dependency)
+        run: npm run prepare:web
+
+      - name: Package standalone PWA web bundle (.zip)
+        run: |
+          mkdir -p dist
+          (cd www && zip -r ../dist/atlas-sismico-pwa-web.zip .)
+          ls -lh dist/atlas-sismico-pwa-web.zip
+
+      - name: Generate Capacitor Android native project
+        run: |
+          npx cap add android
+          node scripts/configure-android.mjs
+
+      - name: Generate Android adaptive icons & splash screens
+        run: npx capacitor-assets generate --android --assetPath resources
+
+      - name: Sync web app & native plugins to Android
+        run: npx cap sync android
+
+      - name: Build test Debug APK (ready to install & validate)
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../dist/atlas-sismico-debug.apk
+          ls -lh ../dist/atlas-sismico-debug.apk
+
+      - name: Build signed Release APK (optional — when GitHub Secrets are configured)
+        id: signed_release
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            echo "Signing secrets detected — building signed release APK..."
+            KS_PATH="${RUNNER_TEMP}/release-upload.keystore"
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KS_PATH"
+            export ANDROID_KEYSTORE_PATH="$KS_PATH"
+            cd android
+            ./gradlew assembleRelease --no-daemon
+            cp app/build/outputs/apk/release/app-release.apk ../dist/atlas-sismico-release.apk
+            rm -f "$KS_PATH"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            ls -lh ../dist/atlas-sismico-release.apk
+          else
+            echo "No signing secrets configured — skipping signed release APK (debug APK is ready for testing)."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: atlas-sismico-android-apk
+          path: dist/*.apk
+          retention-days: 90
+
+      - name: Upload Standalone PWA Web Bundle Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: atlas-sismico-pwa-web
+          path: dist/atlas-sismico-pwa-web.zip
+          retention-days: 90
+
+      - name: Publish / Update GitHub Release
+        if: |
+          github.event_name == 'push' ||
+          (github.event_name == 'workflow_dispatch' && inputs.publish_release != false)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+            TITLE="Atlas Sísmico ${TAG}"
+          else
+            TAG="latest"
+            TITLE="Atlas Sísmico — Última Compilação (build #${GITHUB_RUN_NUMBER})"
+          fi
+
+          NOTES="Compilação automática do **Atlas Sísmico Global** (Android APK + PWA Web).\n\n- **Android (teste rápido):** descarrega \`atlas-sismico-debug.apk\`\n- **Website / PWA (iPhone, iPad e web):** descarrega \`atlas-sismico-pwa-web.zip\` e coloca o conteúdo numa pasta do teu site.\n\nConsulta o ficheiro [README_PASSO_A_PASSO.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/README_PASSO_A_PASSO.md) para instruções simples."
+
+          if [ -f dist/atlas-sismico-release.apk ]; then
+            NOTES="${NOTES}\n- **Android (versão final assinada):** \`atlas-sismico-release.apk\`"
+          fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "$TITLE" --notes "$(printf '%b' "$NOTES")"
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --title "$TITLE" --notes "$(printf '%b' "$NOTES")"
+          fi

@@ -1,0 +1,14 @@
+node_modules/
+www/vendor/
+android/
+ios/
+dist/
+*.apk
+*.aab
+*.keystore
+*.jks
+*.p12
+.env
+.env.*
+.DS_Store
+Thumbs.db

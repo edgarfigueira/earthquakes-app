@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta name="theme-color" content="#fafaf8" />
+  <meta name="description" content="Atlas Sísmico Global em tempo real (USGS, IPMA, EMSC, GeoNet) e arquivo histórico — otimizado para toque em smartphone, tablet e PWA." />
+
+  <!-- PWA & iOS Safari Home Screen Metadata -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Atlas Sísmico" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+
+  <title>Atlas Sísmico Global</title>
+
+  <!-- Local vendored Leaflet CSS (populated by npm run prepare:web; safe fallback only in raw dev preview) -->
+  <link rel="stylesheet" href="./vendor/leaflet.css" onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
+  <link rel="stylesheet" href="./css/app.css" />
+</head>
+<body>
+  <div id="app-stage" class="app-stage">
+    <!-- Full-Bleed Interactive Map Canvas -->
+    <div id="map" role="application" aria-label="Mapa sísmico interativo global"></div>
+
+    <!-- Subtle Top Loading Progress Indicator -->
+    <div id="loading-bar" class="loading-bar" aria-hidden="true"></div>
+
+    <!-- Top Floating Masthead -->
+    <header class="masthead">
+      <div class="brand-group">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12h4l3-7 4 14 3-7h6" />
+          </svg>
+        </span>
+        <div class="brand-text">
+          <h1 class="brand-title" data-eq-i18n="brand_title">Atlas Sísmico</h1>
+          <span id="brand-subtitle" class="brand-subtitle">Últimas 24h · USGS + IPMA</span>
+        </div>
+      </div>
+
+      <div class="masthead-actions">
+        <div class="mode-switcher" role="group" data-eq-i18n-aria="mode_switcher_aria" aria-label="Modo de exploração">
+          <button id="mode-live-btn" type="button" class="mode-switch-btn" data-mode="live" aria-pressed="true" data-eq-i18n="mode_live_short">Atual</button>
+          <button id="mode-hist-btn" type="button" class="mode-switch-btn" data-mode="historical" aria-pressed="false" data-eq-i18n="mode_hist_short">Histórico</button>
+        </div>
+
+        <div class="count-pill" data-eq-i18n-title="count_pill_title" title="Sismos visíveis / total no período" aria-live="polite">
+          <span class="count-pill-dot" aria-hidden="true"></span>
+          <span id="count-pill-text">—</span>
+        </div>
+
+        <!-- Tablet/Desktop Quick Controls -->
+        <select id="lang-select" class="lang-select desktop-only" data-eq-i18n-aria="lang_select_aria" aria-label="Selecionar idioma">
+          <option value="pt">PT</option>
+          <option value="es">ES</option>
+          <option value="en">EN</option>
+          <option value="de">DE</option>
+          <option value="fr">FR</option>
+          <option value="it">IT</option>
+          <option value="no">NO</option>
+          <option value="zh">中文</option>
+        </select>
+
+        <button id="theme-toggle-btn" type="button" class="btn-icon-header desktop-only" data-action="theme-toggle" title="Modo escuro" aria-label="Alternar tema" aria-pressed="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+
+        <button id="panel-toggle-btn" type="button" class="btn-panel-toggle desktop-only" aria-controls="control-sheet" aria-expanded="false" data-eq-i18n-aria="controls_aria" aria-label="Abrir ou fechar painel de controlos">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="4" y1="7" x2="20" y2="7" />
+            <line x1="4" y1="12" x2="20" y2="12" />
+            <line x1="4" y1="17" x2="14" y2="17" />
+          </svg>
+          <span class="btn-panel-toggle-label" data-eq-i18n="controls_label">Controlos</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Explicit Offline / Stale-Data / Error Banner with Retry -->
+    <div id="network-banner" class="network-banner" role="alert" hidden>
+      <span class="network-banner-dot" aria-hidden="true"></span>
+      <span id="network-banner-text" class="network-banner-text">Sem ligação à internet</span>
+      <button id="network-retry-btn" type="button" class="network-retry-btn" data-eq-i18n="retry_btn">Tentar novamente</button>
+    </div>
+
+    <!-- Cartographic HUD (North, Scale, Dynamic Chips) -->
+    <div class="carto-hud">
+      <div class="north-badge" data-eq-i18n-title="north_title" data-eq-i18n-aria="north_title" title="Norte geográfico" aria-label="Norte geográfico">
+        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2L16.5 13L12 10.6L7.5 13L12 2Z" fill="#ea580c" />
+          <path d="M12 22L7.5 13L12 15.2L16.5 13L12 22Z" fill="#94a3b8" opacity="0.6" />
+        </svg>
+      </div>
+      <div id="scale-slot"></div>
+      <div id="coords-readout" class="coords-readout" data-eq-i18n-aria="coords_aria" aria-label="Coordenadas WGS 84">20.00° N, 18.00° W</div>
+      <button id="spatial-filter-chip" type="button" class="spatial-filter-chip" hidden></button>
+      <button id="swarm-radar-chip" type="button" class="swarm-radar-chip" hidden></button>
+      <div id="observatory-ticker" class="observatory-ticker" hidden></div>
+    </div>
+
+    <!-- Touch-Friendly Floating Bar While Drawing 2D Cross-Section Vertices -->
+    <div id="xsec-draw-bar" class="xsec-draw-bar" hidden>
+      <button id="xsec-finish-btn" type="button" class="btn-primary-eq xsec-draw-finish" disabled>Concluir (0) ✓</button>
+      <button id="xsec-undo-btn" type="button" class="btn-secondary" data-eq-i18n="xsec_undo_btn" disabled>Desfazer</button>
+      <button id="xsec-cancel-btn" type="button" class="btn-secondary" data-eq-i18n="xsec_cancel_btn">Cancelar</button>
+    </div>
+
+    <!-- Tablet / Desktop Left Floating Map Toolbar -->
+    <nav class="map-tools desktop-only" aria-label="Ferramentas do mapa">
+      <div class="map-tools-group">
+        <button id="zoom-in-btn" type="button" class="map-tool-btn" data-eq-i18n-title="zoom_in" data-eq-i18n-aria="zoom_in" title="Aproximar" aria-label="Aproximar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+        </button>
+        <button id="zoom-out-btn" type="button" class="map-tool-btn" data-eq-i18n-title="zoom_out" data-eq-i18n-aria="zoom_out" title="Afastar" aria-label="Afastar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+        </button>
+      </div>
+
+      <button type="button" class="map-tool-btn" data-action="reset-view" data-eq-i18n-title="reset_view" data-eq-i18n-aria="reset_view" title="Repor vista global" aria-label="Repor vista global">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M3.6 9h16.8M3.6 15h16.8" />
+          <path d="M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18" />
+        </svg>
+      </button>
+
+      <button type="button" class="map-tool-btn" data-action="locate" data-eq-i18n-title="geolocation_toggle" data-eq-i18n-aria="geolocation" title="Geolocalização" aria-label="Geolocalização" aria-pressed="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+          <circle cx="12" cy="12" r="7" />
+        </svg>
+      </button>
+
+      <button type="button" class="map-tool-btn" data-action="timeline" data-eq-i18n-title="tut_5_title" data-eq-i18n-aria="tut_5_title" title="Linha temporal" aria-label="Linha temporal" aria-pressed="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <polyline points="12 7 12 12 15.5 14" />
+        </svg>
+      </button>
+
+      <button type="button" class="map-tool-btn" data-action="cross-section" data-eq-i18n-title="xsec_toggle" data-eq-i18n-aria="xsec_toggle" title="Corte em profundidade (2D)" aria-label="Corte em profundidade (2D)" aria-pressed="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 19V5h18" />
+          <circle cx="8" cy="9" r="1.4" fill="currentColor" />
+          <circle cx="13" cy="13" r="1.4" fill="currentColor" />
+          <circle cx="18" cy="16" r="1.4" fill="currentColor" />
+        </svg>
+      </button>
+
+      <button type="button" class="map-tool-btn" data-action="observatory" data-eq-i18n-title="obs_live_toggle" data-eq-i18n-aria="obs_live_toggle" title="Modo Observatório (60s)" aria-label="Modo Observatório (60s)" aria-pressed="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="2" fill="currentColor" />
+          <path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14" />
+        </svg>
+      </button>
+
+      <button type="button" class="map-tool-btn" data-action="sound" data-eq-i18n-title="obs_sound_toggle" data-eq-i18n-aria="obs_sound_toggle" title="Som de alerta sísmico" aria-label="Som de alerta sísmico" aria-pressed="false" hidden>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+        </svg>
+      </button>
+
+      <button type="button" class="map-tool-btn" data-action="share" data-eq-i18n-title="share_view" data-eq-i18n-aria="share_view" title="Partilhar vista" aria-label="Partilhar vista">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="18" cy="5" r="3" />
+          <circle cx="6" cy="12" r="3" />
+          <circle cx="18" cy="19" r="3" />
+          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+          <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+        </svg>
+      </button>
+
+      <button type="button" class="map-tool-btn" data-action="tutorial" data-eq-i18n-title="tutorial_start_aria" data-eq-i18n-aria="tutorial_start_aria" title="Tutorial guiado" aria-label="Tutorial guiado">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+          <circle cx="12" cy="17" r="0.6" fill="currentColor" />
+        </svg>
+      </button>
+    </nav>
+
+    <!-- Smartphone Quick Map FABs (Thumb Zone Right) -->
+    <div class="mobile-map-fabs mobile-only">
+      <button type="button" class="map-tool-btn map-fab-btn" data-action="locate" data-eq-i18n-aria="geolocation" aria-label="Geolocalização" aria-pressed="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+          <circle cx="12" cy="12" r="7" />
+        </svg>
+      </button>
+      <button type="button" class="map-tool-btn map-fab-btn" data-action="reset-view" data-eq-i18n-aria="reset_view" aria-label="Repor vista global">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M3.6 9h16.8M3.6 15h16.8" />
+          <path d="M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Collapsible Floating Timeline Scrubber Dock (Thumb-Reachable & Map-Gesture Isolated) -->
+    <section id="timeline-dock" class="timeline-floating-dock" hidden aria-label="Linha temporal">
+      <div class="timeline-top">
+        <span id="timeline-readout" class="timeline-readout">Últimas 24h (completo)</span>
+        <div class="timeline-top-actions">
+          <button id="timeline-mode-btn" type="button" class="timeline-mode-btn">Acumulado</button>
+          <button id="timeline-close-btn" type="button" class="icon-btn-compact" data-eq-i18n-aria="close_panel" aria-label="Fechar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="timeline-controls">
+        <button id="play-btn" type="button" class="play-btn" data-eq-i18n-aria="timeline_play" aria-label="Reproduzir linha temporal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v14l11-7-11-7z" /></svg>
+        </button>
+        <input id="time-slider" type="range" class="touch-range touch-range--lg" min="1" max="24" step="1" value="24" data-eq-i18n-aria="timeline_play" aria-label="Linha temporal" />
+      </div>
+    </section>
+
+    <!-- Smartphone Thumb-Zone Bottom Navigation Bar -->
+    <nav class="mobile-bottom-bar mobile-only" aria-label="Navegação inferior">
+      <button type="button" class="mobile-nav-btn" data-sheet-tab="list" aria-pressed="false">
+        <span class="mobile-nav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" />
+            <circle cx="4" cy="6" r="1" fill="currentColor" /><circle cx="4" cy="12" r="1" fill="currentColor" /><circle cx="4" cy="18" r="1" fill="currentColor" />
+          </svg>
+          <span id="mobile-list-badge" class="mobile-nav-badge" hidden>0</span>
+        </span>
+        <span class="mobile-nav-label" data-eq-i18n="tab_list">Lista</span>
+      </button>
+
+      <button type="button" class="mobile-nav-btn" data-sheet-tab="filters" aria-pressed="false">
+        <span class="mobile-nav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+          </svg>
+        </span>
+        <span class="mobile-nav-label" data-eq-i18n="tab_filters">Filtros</span>
+      </button>
+
+      <button type="button" class="mobile-nav-btn" data-sheet-tab="layers" aria-pressed="false">
+        <span class="mobile-nav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="12 2 2 7 12 12 22 7 12 2" />
+            <polyline points="2 17 12 22 22 17" />
+            <polyline points="2 12 12 17 22 12" />
+          </svg>
+        </span>
+        <span class="mobile-nav-label" data-eq-i18n="tab_layers">Camadas</span>
+      </button>
+
+      <button type="button" class="mobile-nav-btn" data-action="timeline" aria-pressed="false">
+        <span class="mobile-nav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <polyline points="12 7 12 12 15.5 14" />
+          </svg>
+        </span>
+        <span class="mobile-nav-label" data-eq-i18n="nav_timeline">Tempo</span>
+      </button>
+
+      <button type="button" class="mobile-nav-btn" data-action="tools-sheet" aria-pressed="false">
+        <span class="mobile-nav-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.5" fill="currentColor" />
+            <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+            <circle cx="19" cy="12" r="1.5" fill="currentColor" />
+          </svg>
+        </span>
+        <span class="mobile-nav-label" data-eq-i18n="nav_tools">Mais</span>
+      </button>
+    </nav>
+
+    <!-- Mobile Sheet Backdrop Scrim -->
+    <div id="sheet-scrim" class="sheet-scrim" aria-hidden="true"></div>
+
+    <!-- Unified Master Bottom Sheet (Smartphone) / Master-Detail Side Panel (Tablet & Desktop) -->
+    <aside id="control-sheet" class="control-sheet" data-snap="closed" aria-hidden="true">
+      <div id="sheet-handle" class="sheet-handle-zone" aria-hidden="true">
+        <span class="sheet-handle-bar"></span>
+      </div>
+      <div class="sheet-header">
+        <div class="tab-bar" role="tablist">
+          <button type="button" class="tab-btn" role="tab" data-tab="list" data-eq-i18n="tab_list" aria-selected="true">Lista</button>
+          <button type="button" class="tab-btn" role="tab" data-tab="filters" data-eq-i18n="tab_filters" aria-selected="false">Filtros</button>
+          <button type="button" class="tab-btn" role="tab" data-tab="layers" data-eq-i18n="tab_layers" aria-selected="false">Camadas</button>
+          <button type="button" class="tab-btn" role="tab" data-tab="legend" data-eq-i18n="tab_legend" aria-selected="false">Legenda</button>
+        </div>
+        <button id="sheet-close-btn" type="button" class="sheet-close-btn" data-eq-i18n-aria="close_panel" aria-label="Fechar painel">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="sheet-body">
+        <!-- TAB 1: Searchable & Sortable Earthquake List (Master List) -->
+        <section class="tab-panel is-active" data-panel="list" role="tabpanel">
+          <div class="list-toolbar">
+            <div class="search-input-wrap">
+              <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" />
+              </svg>
+              <input id="quake-list-search" type="search" class="search-input" data-eq-i18n-placeholder="list_search_placeholder" placeholder="Pesquisar local ou agência…" autocomplete="off" />
+              <button id="quake-list-search-clear" type="button" class="search-clear-btn" aria-label="Limpar pesquisa" hidden>×</button>
+            </div>
+            <div id="quake-list-sort" class="sort-pill-row" role="group">
+              <button type="button" class="sort-pill-btn" data-sort="time" aria-pressed="true" data-eq-i18n="list_sort_time">Recentes</button>
+              <button type="button" class="sort-pill-btn" data-sort="mag" aria-pressed="false" data-eq-i18n="list_sort_mag">Magnitude</button>
+              <button type="button" class="sort-pill-btn" data-sort="distance" aria-pressed="false" data-eq-i18n="list_sort_distance">Próximos</button>
+            </div>
+            <p id="quake-list-gps-hint" class="source-breakdown" data-eq-i18n="list_gps_hint" hidden>Ativa o GPS para ordenar por distância</p>
+          </div>
+          <div id="quake-list-items" class="quake-list-items"></div>
+        </section>
+
+        <!-- TAB 2: Filters (Live & Historical) -->
+        <section class="tab-panel" data-panel="filters" role="tabpanel">
+          <div id="live-filters-wrap">
+            <div class="panel-section">
+              <div class="section-header">
+                <h2 class="section-title" data-eq-i18n="source_heading">Fonte sísmica</h2>
+                <div class="section-actions">
+                  <button id="focus-portugal-btn" type="button" class="link-btn" data-eq-i18n="source_focus_pt">Enquadrar PT</button>
+                </div>
+              </div>
+              <div id="source-group" class="period-group"></div>
+              <p id="source-breakdown" class="source-breakdown" aria-live="polite"></p>
+            </div>
+
+            <div class="panel-section">
+              <div class="section-header">
+                <h2 class="section-title" data-eq-i18n="period_heading">Período de análise</h2>
+              </div>
+              <div id="period-group" class="period-group"></div>
+            </div>
+          </div>
+
+          <div id="historical-filters-wrap" hidden>
+            <div class="panel-section">
+              <div class="section-header">
+                <h2 class="section-title" data-eq-i18n="hist_period_heading">Janela histórica (USGS)</h2>
+              </div>
+              <div id="hist-preset-group" class="period-group">
+                <button type="button" class="period-btn" data-hist-preset="1y" aria-pressed="false" data-eq-i18n="hist_preset_1y">Último ano</button>
+                <button type="button" class="period-btn" data-hist-preset="10y" aria-pressed="true" data-eq-i18n="hist_preset_10y">10 anos</button>
+                <button type="button" class="period-btn" data-hist-preset="2000" aria-pressed="false" data-eq-i18n="hist_preset_2000">2000+</button>
+                <button type="button" class="period-btn" data-hist-preset="1900" aria-pressed="false" data-eq-i18n="hist_preset_1900">1900+</button>
+                <button type="button" class="period-btn" data-hist-preset="custom" aria-pressed="false" data-eq-i18n="hist_preset_custom">Anos…</button>
+              </div>
+              <div id="hist-custom-years" class="hist-custom-years" hidden>
+                <label class="hist-year-field">
+                  <span data-eq-i18n="hist_year_from">De</span>
+                  <input id="hist-start-year" type="number" min="1900" max="2030" value="2000" />
+                </label>
+                <label class="hist-year-field">
+                  <span data-eq-i18n="hist_year_to">Até</span>
+                  <input id="hist-end-year" type="number" min="1900" max="2030" value="2026" />
+                </label>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <div class="section-header">
+                <h2 class="section-title" data-eq-i18n="hist_minmag_heading">Magnitude mínima</h2>
+              </div>
+              <div id="hist-minmag-group" class="period-group">
+                <button type="button" class="period-btn" data-hist-mag="5.5" aria-pressed="false">M &ge; 5.5</button>
+                <button type="button" class="period-btn" data-hist-mag="6.5" aria-pressed="true">M &ge; 6.5</button>
+                <button type="button" class="period-btn" data-hist-mag="7.0" aria-pressed="false">M &ge; 7.0</button>
+                <button type="button" class="period-btn" data-hist-mag="8.0" aria-pressed="false">M &ge; 8.0</button>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <div class="section-header">
+                <h2 class="section-title" data-eq-i18n="hist_scope_heading">Área de pesquisa</h2>
+              </div>
+              <div id="hist-scope-group" class="period-group period-group--two">
+                <button type="button" class="period-btn" data-hist-scope="global" aria-pressed="true" data-eq-i18n="hist_scope_global">Global</button>
+                <button type="button" class="period-btn" data-hist-scope="viewport" aria-pressed="false" data-eq-i18n="hist_scope_viewport">Área do mapa</button>
+              </div>
+              <div class="hist-search-row">
+                <button id="hist-search-btn" type="button" class="btn-primary-eq" data-eq-i18n="hist_search_btn">Pesquisar arquivo USGS</button>
+                <p id="hist-status-text" class="source-breakdown" aria-live="polite"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-section">
+            <div class="section-header">
+              <h2 class="section-title" data-eq-i18n="mag_classes_heading">Classes de magnitude</h2>
+              <div class="section-actions">
+                <button id="mag-select-all" type="button" class="link-btn" data-eq-i18n="mag_all">Todas</button>
+                <button id="mag-select-major" type="button" class="link-btn" data-eq-i18n="mag_major">M &ge; 4</button>
+              </div>
+            </div>
+            <div id="mag-grid" class="mag-grid"></div>
+          </div>
+
+          <div class="panel-section">
+            <div class="feed-status-row">
+              <span id="feed-status-text">A carregar dados sísmicos…</span>
+              <button id="refresh-feed-btn" type="button" class="btn-secondary" data-eq-i18n-aria="feed_refresh" aria-label="Atualizar">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" /><polyline points="21 3 21 8 16 8" />
+                </svg>
+                <span data-eq-i18n="feed_refresh">Atualizar</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: Basemaps & Thematic Layers -->
+        <section class="tab-panel" data-panel="layers" role="tabpanel">
+          <div class="panel-section">
+            <div class="section-header">
+              <h2 class="section-title" data-eq-i18n="basemap_heading">Mapa base</h2>
+            </div>
+            <div id="basemap-grid" class="basemap-grid"></div>
+          </div>
+
+          <div class="panel-section">
+            <div class="section-header">
+              <h2 class="section-title" data-eq-i18n="overlays_heading">Camadas temáticas</h2>
+            </div>
+            <div id="overlay-list" class="layer-list"></div>
+          </div>
+
+          <div id="custom-layers-section" class="panel-section" hidden>
+            <div class="section-header">
+              <h2 class="section-title" data-eq-i18n="custom_layers_heading">Camadas importadas</h2>
+            </div>
+            <div id="custom-layers-list" class="layer-list"></div>
+          </div>
+        </section>
+
+        <!-- TAB 4: Cartographic Legend & Import/Export -->
+        <section class="tab-panel" data-panel="legend" role="tabpanel">
+          <div class="panel-section">
+            <div class="section-header">
+              <h2 class="section-title" data-eq-i18n="legend_heading">Simbologia cartográfica</h2>
+            </div>
+            <div id="carto-legend-container" class="panel-section"></div>
+          </div>
+
+          <div class="panel-section">
+            <div class="section-header">
+              <h2 class="section-title" data-eq-i18n="io_heading">Importar e exportar dados</h2>
+            </div>
+            <div class="io-grid">
+              <button id="upload-button" type="button" class="io-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                <span data-eq-i18n="io_import">Importar</span>
+              </button>
+              <button id="download-button" type="button" class="io-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span data-eq-i18n="io_export">Exportar</span>
+              </button>
+            </div>
+            <input id="file-input" type="file" accept=".geojson,.json,.kml,application/geo+json,application/vnd.google-earth.kml+xml" hidden />
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- 2-Stage Draggable Feature Detail Bottom Sheet (Mobile Peek <-> Full / Tablet Inspector) -->
+    <article id="detail-card" class="detail-card" data-stage="peek" aria-hidden="true">
+      <div id="detail-handle" class="sheet-handle-zone detail-handle-zone" aria-hidden="true">
+        <span class="sheet-handle-bar"></span>
+      </div>
+      <div class="detail-header">
+        <div id="detail-mag-badge" class="detail-mag-badge">
+          <span id="detail-mag-prefix" class="detail-mag-prefix">Mag</span>
+          <span id="detail-mag-value" class="detail-mag-value">—</span>
+        </div>
+        <div class="detail-title-wrap">
+          <h2 id="detail-place" class="detail-place">—</h2>
+          <div id="detail-time-rel" class="detail-time-rel">—</div>
+        </div>
+        <button id="detail-close-btn" type="button" class="detail-close-btn" data-eq-i18n-aria="close_details" aria-label="Fechar detalhes">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="detail-card-body">
+        <div class="detail-pills-row">
+          <div id="detail-status-pill" class="status-pill status-pill--ok">Sem alerta de tsunami</div>
+          <span id="detail-source-pill" class="status-pill status-pill--info" hidden>USGS</span>
+          <span id="detail-distance-pill" class="status-pill status-pill--info" hidden></span>
+        </div>
+
+        <div class="detail-metrics">
+          <div class="metric-box">
+            <span id="detail-metric1-label" class="metric-label">Profundidade</span>
+            <span id="detail-metric1-val" class="metric-val">—</span>
+            <span id="detail-metric1-sub" class="metric-sub">—</span>
+          </div>
+          <div class="metric-box">
+            <span id="detail-metric2-label" class="metric-label">Energia</span>
+            <span id="detail-metric2-val" class="metric-val">—</span>
+            <span id="detail-metric2-sub" class="metric-sub">—</span>
+          </div>
+        </div>
+
+        <button id="detail-expand-btn" type="button" class="detail-expand-bar mobile-only" aria-expanded="false" data-eq-i18n="detail_expand_more">Mais detalhes</button>
+
+        <div class="detail-extended">
+          <p id="detail-context-note" class="detail-context-note" hidden></p>
+
+          <div id="detail-beachball-box" class="detail-beachball-box" hidden>
+            <canvas id="detail-beachball-canvas" class="detail-beachball-canvas" width="112" height="112"></canvas>
+            <div class="detail-beachball-meta">
+              <span class="detail-beachball-title" data-eq-i18n="detail_focal_title">Mecanismo focal (Tensor de Momento)</span>
+              <span id="detail-beachball-planes" class="mono detail-beachball-planes"></span>
+            </div>
+          </div>
+
+          <div id="detail-tsunami-box" class="detail-tsunami-box" hidden>
+            <div class="detail-tsunami-head">
+              <span class="detail-tsunami-title" data-eq-i18n="tsunami_sim_title">Propagação de tsunami (c = √gH)</span>
+              <span id="detail-tsunami-badge" class="status-pill status-pill--info"></span>
+            </div>
+            <div class="detail-tsunami-controls">
+              <button id="detail-tsunami-btn" type="button" class="btn-secondary detail-tsunami-btn"></button>
+              <span id="detail-tsunami-clock" class="mono detail-tsunami-clock"></span>
+            </div>
+            <p id="detail-tsunami-note" class="detail-tsunami-note"></p>
+          </div>
+
+          <div id="detail-usgs-products-box" class="detail-usgs-products-box" hidden>
+            <div class="detail-usgs-products-head">
+              <span class="detail-usgs-products-title" data-eq-i18n="usgs_products_title">Produtos Científicos USGS</span>
+              <span id="detail-pager-badge" class="status-pill" hidden></span>
+            </div>
+            <div id="detail-gf-badges" class="detail-gf-badges"></div>
+            <div class="detail-usgs-products-actions">
+              <button id="detail-shakemap-toggle-btn" type="button" class="btn-secondary" hidden data-eq-i18n="usgs_shakemap_show">Ver ShakeMap no mapa</button>
+              <a id="detail-oaf-link" class="detail-link" href="#" target="_blank" rel="noopener noreferrer" hidden data-eq-i18n="usgs_oaf_link">Previsão de réplicas &nearr;</a>
+            </div>
+          </div>
+
+          <ul id="detail-meta-list" class="detail-meta-list"></ul>
+
+          <details id="detail-raw-attrs" class="raw-attrs" hidden>
+            <summary data-eq-i18n="detail_raw_summary">Atributos técnicos e originais do GeoJSON</summary>
+            <ul id="detail-raw-list" class="raw-attrs-list"></ul>
+          </details>
+
+          <button id="detail-methodology-btn" type="button" class="detail-method-link" data-eq-i18n="detail_how_calc">Como é calculado? Ver equações e dados &rarr;</button>
+
+          <div id="detail-actions" class="detail-actions">
+            <button id="detail-recenter-btn" type="button" class="btn-secondary">Centrar no mapa</button>
+            <button id="detail-spatial-filter-btn" type="button" class="btn-secondary detail-spatial-btn" hidden></button>
+            <a id="detail-source-link" class="detail-link" href="https://earthquake.usgs.gov/" target="_blank" rel="noopener noreferrer">Ficha USGS &nearr;</a>
+            <a id="detail-alt-link" class="btn-secondary detail-alt-link" href="https://www.ipma.pt/pt/geofisica/sismicidade/" target="_blank" rel="noopener noreferrer" hidden></a>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- Overlapping Earthquake Disambiguation Picker Sheet -->
+    <div id="disambig-backdrop" class="sheet-scrim" aria-hidden="true"></div>
+    <section id="disambig-sheet" class="picker-sheet" role="dialog" aria-modal="true" aria-labelledby="disambig-title" aria-hidden="true">
+      <div class="picker-head">
+        <div>
+          <h2 id="disambig-title" class="picker-title">Vários sismos nesta zona</h2>
+          <p id="disambig-subtitle" class="picker-subtitle">Toca no evento que pretendes inspecionar</p>
+        </div>
+        <button id="disambig-close-btn" type="button" class="detail-close-btn" data-eq-i18n-aria="close_panel" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <div id="disambig-list" class="picker-list"></div>
+    </section>
+
+    <!-- Smartphone "Mais" Tools & Options Sheet -->
+    <div id="tools-backdrop" class="sheet-scrim" aria-hidden="true"></div>
+    <section id="tools-sheet" class="picker-sheet tools-sheet" role="dialog" aria-modal="true" aria-labelledby="tools-sheet-title" aria-hidden="true">
+      <div class="picker-head">
+        <h2 id="tools-sheet-title" class="picker-title" data-eq-i18n="tools_sheet_title">Ferramentas e opções</h2>
+        <button id="tools-close-btn" type="button" class="detail-close-btn" data-eq-i18n-aria="close_panel" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <div class="tools-sheet-body">
+        <div class="tools-prefs-row">
+          <label class="tools-pref-box">
+            <span data-eq-i18n="lang_select_aria">Idioma</span>
+            <select id="lang-select-mobile" class="lang-select" data-eq-i18n-aria="lang_select_aria" aria-label="Selecionar idioma">
+              <option value="pt">Português (PT)</option>
+              <option value="es">Español (ES)</option>
+              <option value="en">English (EN)</option>
+              <option value="de">Deutsch (DE)</option>
+              <option value="fr">Français (FR)</option>
+              <option value="it">Italiano (IT)</option>
+              <option value="no">Norsk (NO)</option>
+              <option value="zh">中文 (ZH)</option>
+            </select>
+          </label>
+          <button type="button" class="btn-secondary tools-theme-btn" data-action="theme-toggle" aria-label="Alternar tema"></button>
+        </div>
+
+        <div class="tools-action-list">
+          <button type="button" class="tool-row-btn" data-action="cross-section">
+            <strong data-eq-i18n="xsec_toggle">Corte em profundidade (2D)</strong>
+            <span data-eq-i18n="tools_xsec_desc">Desenha um corte A→B para ver o perfil em profundidade</span>
+          </button>
+          <button type="button" class="tool-row-btn" data-action="observatory" aria-pressed="false">
+            <strong data-eq-i18n="obs_live_toggle">Modo Observatório (60s)</strong>
+            <span data-eq-i18n="tools_obs_desc">Atualiza a cada 60 s com barra de energia total</span>
+          </button>
+          <button type="button" class="tool-row-btn" data-action="sound" aria-pressed="false" hidden>
+            <strong data-eq-i18n="obs_sound_toggle">Som de alerta sísmico</strong>
+            <span data-eq-i18n="tools_sound_desc">Toque sonoro suave ao detetar novos sismos</span>
+          </button>
+          <button type="button" class="tool-row-btn" data-action="share">
+            <strong data-eq-i18n="share_view">Partilhar vista</strong>
+            <span data-eq-i18n="tools_share_desc">Partilha esta vista do mapa</span>
+          </button>
+          <button type="button" class="tool-row-btn" data-action="open-legend">
+            <strong data-eq-i18n="tab_legend">Legenda</strong>
+            <span data-eq-i18n="legend_heading">Simbologia cartográfica</span>
+          </button>
+          <button type="button" class="tool-row-btn" data-action="methodology">
+            <strong data-eq-i18n="btn_equations">Equações e dados</strong>
+            <span data-eq-i18n="tools_method_desc">Equações científicas, fontes e glossário</span>
+          </button>
+          <button type="button" class="tool-row-btn" data-action="tutorial">
+            <strong data-eq-i18n="btn_restart_tutorial">Tutorial guiado</strong>
+            <span data-eq-i18n="tools_tutorial_desc">Rever guia rápido da aplicação</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Touch-Scrubbable 2D Wadati-Benioff Depth Cross-Section Panel -->
+    <section id="cross-section-panel" class="cross-section-panel" hidden>
+      <div class="cross-section-head">
+        <div>
+          <strong data-eq-i18n="xsec_title">Corte em profundidade (Wadati–Benioff)</strong>
+          <span id="cross-section-meta" class="mono cross-section-meta"></span>
+        </div>
+        <div class="cross-section-actions">
+          <button id="cross-section-reset-btn" type="button" class="link-btn" data-eq-i18n="xsec_new">Novo corte</button>
+          <button id="cross-section-close-btn" type="button" class="detail-close-btn" data-eq-i18n-aria="close_panel" aria-label="Fechar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div id="xsec-scrub-readout" class="mono xsec-scrub-readout" data-eq-i18n="xsec_scrub_hint">Arrasta o dedo ao longo do perfil ou toca num ponto</div>
+      <svg id="cross-section-svg" class="cross-section-svg" role="img" aria-label="Depth cross-section"></svg>
+      <input id="xsec-scrub-slider" type="range" class="touch-range touch-range--lg xsec-scrub-slider" min="0" max="100" step="1" value="50" aria-label="Explorar perfil em profundidade" />
+    </section>
+
+    <!-- Non-blocking ARIA Live Toast Region -->
+    <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Entry Mode Selector (Live Monitoring vs Historical Exploration) -->
+    <div id="mode-entry-overlay" class="mode-entry-overlay" role="dialog" aria-modal="true" aria-labelledby="mode-entry-title">
+      <div class="mode-entry-dialog">
+        <div class="mode-entry-header">
+          <h2 id="mode-entry-title" data-eq-i18n="mode_entry_title">Escolher modo de observação</h2>
+          <p data-eq-i18n="mode_entry_sub">Alterna entre monitorização sísmica em tempo real e exploração do arquivo histórico da USGS. Podes mudar de modo a qualquer momento.</p>
+        </div>
+        <div class="mode-entry-grid">
+          <button id="entry-choose-live" type="button" class="mode-entry-card">
+            <span class="mode-entry-badge mode-entry-badge--live" data-eq-i18n="mode_live_badge">TEMPO REAL</span>
+            <strong class="mode-entry-name" data-eq-i18n="mode_live_title">Monitorização Atual</strong>
+            <span class="mode-entry-desc" data-eq-i18n="mode_live_desc">Últimas 1h, 24h e 7 dias via USGS, IPMA, EMSC e GeoNet, com alertas em direto, pulsos sísmicos e linha temporal.</span>
+          </button>
+          <button id="entry-choose-hist" type="button" class="mode-entry-card">
+            <span class="mode-entry-badge mode-entry-badge--hist" data-eq-i18n="mode_hist_badge">ARQUIVO USGS</span>
+            <strong class="mode-entry-name" data-eq-i18n="mode_hist_title">Exploração Histórica</strong>
+            <span class="mode-entry-desc" data-eq-i18n="mode_hist_desc">Catálogo histórico (1900–presente) por década, magnitude ou área do mapa, com ShakeMap real, PAGER e risco geotécnico.</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scientific Methodology Modal -->
+    <div id="methodology-backdrop" class="modal-backdrop" aria-hidden="true"></div>
+    <section id="methodology-modal" class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="methodology-title" aria-hidden="true">
+      <div class="modal-header">
+        <h2 id="methodology-title" class="modal-title" data-eq-i18n="method_modal_title">Metodologia científica, dados e equações</h2>
+        <button id="methodology-close-btn" type="button" class="detail-close-btn" data-eq-i18n-aria="method_close" aria-label="Fechar metodologia">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <div id="methodology-body" class="modal-body"></div>
+    </section>
+
+    <!-- Guided Walkthrough Overlay -->
+    <div id="tutorial-root" class="tutorial-root" role="dialog" aria-modal="true" aria-labelledby="tutorial-title" aria-hidden="true" hidden>
+      <div id="tutorial-spotlight" class="tutorial-spotlight" hidden></div>
+      <div class="tutorial-backdrop" aria-hidden="true"></div>
+      <div id="tutorial-card" class="tutorial-card">
+        <div class="tutorial-card-head">
+          <span id="tutorial-step-badge" class="tutorial-step-badge">Passo 1 de 6</span>
+          <button id="tutorial-skip-btn" type="button" class="tutorial-skip-btn" data-eq-i18n="tut_skip">Saltar</button>
+        </div>
+        <h3 id="tutorial-title" class="tutorial-title"></h3>
+        <p id="tutorial-desc" class="tutorial-desc"></p>
+        <div class="tutorial-footer">
+          <div id="tutorial-dots" class="tutorial-dots" aria-hidden="true"></div>
+          <div class="tutorial-nav-btns">
+            <button id="tutorial-prev-btn" type="button" class="btn-secondary" data-eq-i18n="tut_prev">Anterior</button>
+            <button id="tutorial-next-btn" type="button" class="tutorial-btn-primary" data-eq-i18n="tut_next">Seguinte</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Local vendored GIS libs (bundled inside APK & PWA zip by npm run prepare:web) -->
+  <script src="./vendor/leaflet.js" onerror="this.onerror=null;var s=document.createElement('script');s.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
+  <script src="./vendor/leaflet-heat.js" onerror="this.onerror=null;var s=document.createElement('script');s.src='https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js';document.head.appendChild(s);"></script>
+  <script src="./vendor/togeojson.umd.js" onerror="this.onerror=null;var s=document.createElement('script');s.src='https://unpkg.com/@tmcw/togeojson@5/dist/togeojson.umd.js';document.head.appendChild(s);"></script>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

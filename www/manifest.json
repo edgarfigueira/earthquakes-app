@@ -1,0 +1,49 @@
+{
+  "id": "./",
+  "name": "Atlas Sísmico Global — USGS · IPMA · EMSC · GeoNet",
+  "short_name": "Atlas Sísmico",
+  "description": "Monitorização sísmica global e regional em tempo real e arquivo histórico (1900–presente), placas tectónicas, falhas ativas e corte 2D em profundidade.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#161a22",
+  "theme_color": "#c2410c",
+  "lang": "pt",
+  "categories": ["education", "navigation", "news", "weather"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Monitorização Atual",
+      "short_name": "Atual",
+      "url": "./index.html#mode=live",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Arquivo Histórico USGS",
+      "short_name": "Histórico",
+      "url": "./index.html#mode=historical",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
