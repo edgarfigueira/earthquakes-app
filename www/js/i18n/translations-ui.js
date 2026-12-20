@@ -427,7 +427,8 @@ export const UI_TRANSLATIONS = {
     "alerts_group_more": "+{count} outros",
     "alerts_depth_short": "Prof.",
     "alerts_dist_away": "a {km} km",
-    "alerts_opened_group_toast": "{count} novos sismos — a mostrar o mais forte (M {mag})"
+    "alerts_opened_group_toast": "{count} novos sismos — a mostrar o mais forte (M {mag})",
+    "alerts_bg_note_ios": "Em segundo plano o iOS verifica periodicamente segundo a gestão do sistema para poupar bateria."
   },
   "es": {
     "meta_title": "Sismos USGS + IPMA — Atlas Sísmico Interactivo",
@@ -840,7 +841,8 @@ export const UI_TRANSLATIONS = {
     "alerts_group_more": "+{count} más",
     "alerts_depth_short": "Prof.",
     "alerts_dist_away": "a {km} km",
-    "alerts_opened_group_toast": "{count} nuevos sismos — mostrando el más fuerte (M {mag})"
+    "alerts_opened_group_toast": "{count} nuevos sismos — mostrando el más fuerte (M {mag})",
+    "alerts_bg_note_ios": "En segundo plano iOS comprueba periódicamente según la gestión del sistema para ahorrar batería."
   },
   "en": {
     "meta_title": "USGS + IPMA Earthquakes — Interactive Seismic Atlas",
@@ -1253,7 +1255,8 @@ export const UI_TRANSLATIONS = {
     "alerts_group_more": "+{count} more",
     "alerts_depth_short": "Depth",
     "alerts_dist_away": "{km} km away",
-    "alerts_opened_group_toast": "{count} new earthquakes — showing strongest (M {mag})"
+    "alerts_opened_group_toast": "{count} new earthquakes — showing strongest (M {mag})",
+    "alerts_bg_note_ios": "In the background, iOS checks periodically as scheduled by the system to preserve battery."
   },
   "de": {
     "meta_title": "USGS + IPMA Erdbeben — Interaktiver Erdbebenatlas",
@@ -1666,7 +1669,8 @@ export const UI_TRANSLATIONS = {
     "alerts_group_more": "+{count} weitere",
     "alerts_depth_short": "Tiefe",
     "alerts_dist_away": "{km} km entfernt",
-    "alerts_opened_group_toast": "{count} neue Erdbeben — stärkstes wird angezeigt (M {mag})"
+    "alerts_opened_group_toast": "{count} neue Erdbeben — stärkstes wird angezeigt (M {mag})",
+    "alerts_bg_note_ios": "Im Hintergrund prüft iOS akkuschonend regelmäßig gemäß der Systemsteuerung."
   },
   "fr": {
     "meta_title": "Séismes USGS + IPMA — Atlas Sismique Interactif",
@@ -2079,7 +2083,8 @@ export const UI_TRANSLATIONS = {
     "alerts_group_more": "+{count} autres",
     "alerts_depth_short": "Prof.",
     "alerts_dist_away": "à {km} km",
-    "alerts_opened_group_toast": "{count} nouveaux séismes — affichage du plus fort (M {mag})"
+    "alerts_opened_group_toast": "{count} nouveaux séismes — affichage du plus fort (M {mag})",
+    "alerts_bg_note_ios": "En arrière-plan, iOS vérifie périodiquement selon le système pour préserver la batterie."
   },
   "it": {
     "meta_title": "Sismi USGS + IPMA — Atlante Sismico Interattivo",
@@ -2492,7 +2497,8 @@ export const UI_TRANSLATIONS = {
     "alerts_group_more": "+{count} altri",
     "alerts_depth_short": "Prof.",
     "alerts_dist_away": "a {km} km",
-    "alerts_opened_group_toast": "{count} nuovi terremoti — mostrato il più forte (M {mag})"
+    "alerts_opened_group_toast": "{count} nuovi terremoti — mostrato il più forte (M {mag})",
+    "alerts_bg_note_ios": "In background iOS controlla periodicamente secondo la gestione del sistema per risparmiare batteria."
   },
   "no": {
     "meta_title": "USGS + IPMA Jordskjelv — Interaktivt Jordskjelvatlas",
@@ -2905,7 +2911,8 @@ export const UI_TRANSLATIONS = {
     "alerts_group_more": "+{count} flere",
     "alerts_depth_short": "Dybde",
     "alerts_dist_away": "{km} km unna",
-    "alerts_opened_group_toast": "{count} nye jordskjelv — viser sterkeste (M {mag})"
+    "alerts_opened_group_toast": "{count} nye jordskjelv — viser sterkeste (M {mag})",
+    "alerts_bg_note_ios": "I bakgrunnen sjekker iOS periodisk etter systemets tidsplan for å spare batteri."
   },
   "zh": {
     "meta_title": "USGS + IPMA 地震 — 交互式全球地震地图集",
@@ -3318,6 +3325,7 @@ export const UI_TRANSLATIONS = {
     "alerts_group_more": "另有 {count} 次",
     "alerts_depth_short": "深度",
     "alerts_dist_away": "距此 {km} km",
-    "alerts_opened_group_toast": "{count} 次新地震 — 正在显示最强一次（M {mag}）"
+    "alerts_opened_group_toast": "{count} 次新地震 — 正在显示最强一次（M {mag}）",
+    "alerts_bg_note_ios": "为节省电量，iOS 后台会按系统调度周期性检查新地震。"
   }
 };

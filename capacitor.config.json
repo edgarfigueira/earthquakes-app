@@ -12,6 +12,13 @@
     "captureInput": true,
     "webContentsDebuggingEnabled": false
   },
+  "ios": {
+    "appendUserAgent": "AtlasSismicoApp/1.1 (+https://github.com/edgarfigueira/earthquakes-app)",
+    "backgroundColor": "#161a22",
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "allowsLinkPreview": false
+  },
   "plugins": {
     "CapacitorHttp": {
       "enabled": false

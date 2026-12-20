@@ -7,8 +7,11 @@
   "scripts": {
     "prepare:web": "node scripts/prepare-web.mjs",
     "configure:android": "node scripts/configure-android.mjs",
-    "assets:android": "capacitor-assets generate --android",
+    "configure:ios": "node scripts/configure-ios.mjs",
+    "assets:android": "capacitor-assets generate --android --assetPath resources",
+    "assets:ios": "capacitor-assets generate --ios --assetPath resources",
     "cap:sync": "npm run prepare:web && npx cap sync android",
+    "cap:sync:ios": "npm run prepare:web && npx cap sync ios",
     "serve": "npx serve www -l 4173",
     "check": "node scripts/check-syntax.mjs"
   },
@@ -18,6 +21,7 @@
     "@capacitor/core": "^8.0.0",
     "@capacitor/geolocation": "^8.0.0",
     "@capacitor/haptics": "^8.0.0",
+    "@capacitor/ios": "^8.0.0",
     "@capacitor/network": "^8.0.0",
     "@capacitor/share": "^8.0.0",
     "@capacitor/splash-screen": "^8.0.0",

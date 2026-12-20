@@ -19,6 +19,7 @@ import {
   alertsOpenNativeSettings,
   alertsRequestPermission,
   getCurrentLocationOnce,
+  getPlatform,
   hapticSelection,
   hapticTap,
   hasNativeSeismicAlerts
@@ -334,7 +335,13 @@ export function initAlertsController({
     }
 
     if (bgNoteEl) {
-      bgNoteEl.textContent = isNative ? t("alerts_bg_note_native") : t("alerts_bg_note_web");
+      if (!isNative) {
+        bgNoteEl.textContent = t("alerts_bg_note_web");
+      } else if (getPlatform() === "ios") {
+        bgNoteEl.textContent = t("alerts_bg_note_ios");
+      } else {
+        bgNoteEl.textContent = t("alerts_bg_note_native");
+      }
     }
 
     if (lastCheckEl) {
