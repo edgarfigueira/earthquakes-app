@@ -168,6 +168,7 @@
           <path d="M13.73 21a2 2 0 0 1-3.46 0" />
         </svg>
         <span class="alert-bell-dot" aria-hidden="true"></span>
+        <span class="alert-unread-badge" data-alert-unread-badge hidden>0</span>
       </button>
 
       <button type="button" class="map-tool-btn" data-action="observatory" data-eq-i18n-title="obs_live_toggle" data-eq-i18n-aria="obs_live_toggle" title="Modo Observatório (60s)" aria-label="Modo Observatório (60s)" aria-pressed="false">
@@ -211,6 +212,7 @@
           <path d="M13.73 21a2 2 0 0 1-3.46 0" />
         </svg>
         <span class="alert-bell-dot" aria-hidden="true"></span>
+        <span class="alert-unread-badge" data-alert-unread-badge hidden>0</span>
       </button>
       <button type="button" class="map-tool-btn map-fab-btn" data-action="locate" data-eq-i18n-aria="geolocation" aria-label="Geolocalização" aria-pressed="false">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -696,7 +698,28 @@
         </button>
       </div>
 
+      <div class="alerts-tabs-bar" role="tablist">
+        <button type="button" class="alerts-tab-btn" role="tab" data-alert-tab="history" aria-selected="false">
+          <span data-eq-i18n="alerts_tab_history">Histórico</span>
+          <span id="alerts-hist-tab-badge" class="alerts-tab-badge" hidden>0</span>
+        </button>
+        <button type="button" class="alerts-tab-btn" role="tab" data-alert-tab="settings" aria-selected="true">
+          <span data-eq-i18n="alerts_tab_settings">Configurações</span>
+        </button>
+      </div>
+
       <div class="tools-sheet-body alerts-sheet-body">
+        <!-- TAB: Alert Notification History (Traceback) -->
+        <div class="alerts-tab-panel" data-alert-panel="history" role="tabpanel" hidden>
+          <div class="alerts-history-toolbar">
+            <span id="alerts-history-summary" class="alerts-history-summary">Sem alertas registados</span>
+            <button id="alerts-history-clear-btn" type="button" class="link-btn" data-eq-i18n="alerts_hist_clear_btn" hidden>Limpar</button>
+          </div>
+          <div id="alerts-history-list" class="alerts-history-list"></div>
+        </div>
+
+        <!-- TAB: Alert Preferences & Background Polling -->
+        <div class="alerts-tab-panel" data-alert-panel="settings" role="tabpanel">
         <!-- Master Enable Toggle -->
         <label class="alerts-switch-card" for="alerts-enable-toggle">
           <div class="alerts-switch-copy">
@@ -767,6 +790,7 @@
         <div class="alerts-meta-footer">
           <span id="alerts-last-check" class="mono alerts-last-check"></span>
           <p id="alerts-bg-note" class="alerts-meta-note" data-eq-i18n="alerts_bg_note_native">Em segundo plano o Android verifica periodicamente (mín. 15 min) para poupar bateria.</p>
+        </div>
         </div>
       </div>
     </section>

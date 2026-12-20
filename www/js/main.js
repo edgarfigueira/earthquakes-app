@@ -55,7 +55,7 @@ import {
   detectSeismicSwarm,
   playSeismicChime
 } from "./utils/observatory.js";
-import { alertPayloadToFeature } from "./utils/seismicAlerts.js";
+import { alertPayloadToFeature, recordAlertHistory } from "./utils/seismicAlerts.js";
 import { fetchUnifiedSeismicFeed, loadLastLiveSnapshot } from "./utils/seismicFeeds.js";
 import { fetchHistoricalUsgsCatalog, fetchJsonAsset, getMmiColor } from "./utils/usgsArchive.js";
 
@@ -711,6 +711,7 @@ function bootstrap() {
       const fresh = state.features.filter((f) => f.id && !knownIds.has(f.id));
       for (const f of state.features) if (f.id) knownIds.add(f.id);
       if (fresh.length > 0) {
+        recordAlertHistory(fresh, { isTest: false, markUnread: true });
         const top = fresh[0];
         const mag = Number(top.properties?.mag ?? 0);
         const depth = top.geometry?.coordinates?.[2] ?? 10;
@@ -720,7 +721,11 @@ function bootstrap() {
             place: top.properties?.localPlace || top.properties?.place || ""
           }),
           "warn",
-          4000
+          10000,
+          {
+            actionLabel: t("alerts_toast_view_btn"),
+            onClick: () => eqLayer.selectEarthquake(top, { shouldFly: true })
+          }
         );
         if (soundEnabled) playSeismicChime(mag, depth);
       }
@@ -958,14 +963,14 @@ function bootstrap() {
       );
     }
 
-    if (state.isOnline && (sourcesChanged || !findMatch())) {
+    if (!payload.isTest && state.isOnline && (sourcesChanged || !findMatch())) {
       await loadSeismicFeed({
         feedKey: state.feedKey || "day",
         activeSources: nextSources,
         forceRefresh: true,
         silent: true
       });
-      const hydrated = findMatch();
+      const hydrated = findMatch() || targetFeature;
       if (hydrated) {
         eqLayer.selectEarthquake(hydrated, { shouldFly: false });
       }

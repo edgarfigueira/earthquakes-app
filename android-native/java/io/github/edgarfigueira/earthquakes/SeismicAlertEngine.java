@@ -58,6 +58,7 @@ public final class SeismicAlertEngine {
     private static final String PREFS_NAME = "atlas_seismic_alerts_v1";
     private static final String KEY_CONFIG = "config_json";
     private static final String KEY_SEEN = "seen_events_json";
+    private static final String KEY_HISTORY = "alert_history_json";
     private static final String KEY_LAST_CHECK_MS = "last_check_ms";
     private static final String KEY_LAST_MATCH_COUNT = "last_match_count";
     private static final String KEY_LAST_ERROR = "last_error";
@@ -103,8 +104,10 @@ public final class SeismicAlertEngine {
     private static final long DEDUP_MAX_DT_MS = 60_000L;
     private static final double DEDUP_MAX_DIST_KM = 50.0;
     private static final long SEEN_RETENTION_MS = 48L * 60L * 60L * 1000L;
+    private static final long HISTORY_RETENTION_MS = 7L * 24L * 60L * 60L * 1000L;
     private static final long MAX_EVENT_AGE_MS = 24L * 60L * 60L * 1000L;
     private static final int MAX_SEEN_ENTRIES = 650;
+    private static final int MAX_HISTORY_ENTRIES = 50;
 
     private SeismicAlertEngine() {}
 
@@ -351,6 +354,73 @@ public final class SeismicAlertEngine {
             }
         }
         saveSeen(ctx, current);
+    }
+
+    public static JSONArray loadHistoryJson(Context ctx) {
+        JSONArray out = new JSONArray();
+        String raw = prefs(ctx).getString(KEY_HISTORY, null);
+        if (raw == null || raw.isEmpty()) return out;
+        long cutoff = System.currentTimeMillis() - HISTORY_RETENTION_MS;
+        try {
+            JSONArray arr = new JSONArray(raw);
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o == null) continue;
+                long alertedAt = o.optLong("alertedAt", o.optLong("time", 0L));
+                if (alertedAt < cutoff) continue;
+                out.put(o);
+                if (out.length() >= MAX_HISTORY_ENTRIES) break;
+            }
+        } catch (Exception ignored) {}
+        return out;
+    }
+
+    public static void recordHistory(Context ctx, List<QuakeEvent> events, boolean isTest) {
+        if (events == null || events.isEmpty()) return;
+        long now = System.currentTimeMillis();
+        long cutoff = now - HISTORY_RETENTION_MS;
+
+        List<JSONObject> merged = new ArrayList<>();
+        Set<String> seenIds = new HashSet<>();
+
+        for (int i = 0; i < events.size(); i++) {
+            QuakeEvent q = events.get(i);
+            if (q == null || q.id == null || q.id.isEmpty()) continue;
+            if (seenIds.contains(q.id)) continue;
+            seenIds.add(q.id);
+            long alertedAt = now + (events.size() - i);
+            JSONObject obj = q.toJson();
+            try {
+                if (q.distanceKm != null) {
+                    obj.put("distanceKm", Math.round(q.distanceKm));
+                }
+                obj.put("alertedAt", alertedAt);
+                obj.put("isTest", isTest);
+            } catch (Exception ignored) {}
+            merged.add(obj);
+        }
+
+        JSONArray existing = loadHistoryJson(ctx);
+        for (int i = 0; i < existing.length(); i++) {
+            JSONObject o = existing.optJSONObject(i);
+            if (o == null) continue;
+            String id = o.optString("id", "");
+            long alertedAt = o.optLong("alertedAt", o.optLong("time", 0L));
+            if (id.isEmpty() || alertedAt < cutoff || seenIds.contains(id)) continue;
+            seenIds.add(id);
+            merged.add(o);
+            if (merged.size() >= MAX_HISTORY_ENTRIES) break;
+        }
+
+        JSONArray arr = new JSONArray();
+        for (int i = 0; i < Math.min(MAX_HISTORY_ENTRIES, merged.size()); i++) {
+            arr.put(merged.get(i));
+        }
+        prefs(ctx).edit().putString(KEY_HISTORY, arr.toString()).apply();
+    }
+
+    public static void clearHistory(Context ctx) {
+        prefs(ctx).edit().remove(KEY_HISTORY).apply();
     }
 
     /* ---------- Notification Permissions & Channel ---------- */
@@ -871,6 +941,7 @@ public final class SeismicAlertEngine {
 
         List<QuakeEvent> sorted = new ArrayList<>(matches);
         sortMatchesForHeadline(sorted);
+        recordHistory(ctx, sorted, isTest);
         QuakeEvent primary = sorted.get(0);
 
         String title;

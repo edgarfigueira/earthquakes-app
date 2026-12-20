@@ -6,19 +6,25 @@
 import { DEDUP_THRESHOLDS } from "../config.js";
 import { getLang, t } from "../i18n/index.js";
 import {
+  alertsClearHistoryNative,
   alertsMarkSeenNative,
   alertsSendTestNative,
   alertsShowForegroundNative,
   hasNativeSeismicAlerts
 } from "../platform/nativeBridge.js";
+import { emit } from "../state.js";
+import { showToast } from "../ui/toast.js";
 import { haversineKm } from "./cartography.js";
 import { playSeismicChime } from "./observatory.js";
 
 const CONFIG_STORAGE_KEY = "atlas-sismico-alerts-v1";
 const SEEN_STORAGE_KEY = "atlas-sismico-alerts-seen-v1";
+const HISTORY_STORAGE_KEY = "atlas-sismico-alerts-history-v1";
 const SEEN_RETENTION_MS = 48 * 60 * 60 * 1000;
+const HISTORY_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_EVENT_AGE_MS = 24 * 60 * 60 * 1000;
 const MAX_SEEN_ENTRIES = 650;
+const MAX_HISTORY_ENTRIES = 50;
 
 export const ALL_ALERT_AGENCIES = ["ipma", "usgs", "emsc", "geonet"];
 export const ALERT_MAG_PRESETS = [0, 2.5, 3.0, 4.0, 4.5, 5.5];
@@ -317,7 +323,172 @@ export function evaluateNewAlertMatches(features = [], config = loadAlertConfig(
   return matches;
 }
 
-/* ---------- Smart Notification Dispatcher (Native Android + Web Fallback) ---------- */
+/* ---------- Persistent Alert History (Traceback Log + Native Sync) ---------- */
+
+function sanitizeHistoryEntry(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const lat = Number(raw.lat);
+  const lng = Number(raw.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  const alertedAt = Number(raw.alertedAt || raw.time || Date.now());
+  const time = Number(raw.time || alertedAt);
+  const depth =
+    raw.depth !== null && raw.depth !== undefined && Number.isFinite(Number(raw.depth))
+      ? Number(raw.depth)
+      : null;
+  const distanceKm =
+    raw.distanceKm !== null &&
+    raw.distanceKm !== undefined &&
+    Number.isFinite(Number(raw.distanceKm))
+      ? Number(raw.distanceKm)
+      : null;
+  return {
+    entryId: String(raw.entryId || `${raw.id || "ev"}-${alertedAt}`),
+    id: String(raw.id || `alert-${time}`),
+    lat,
+    lng,
+    mag: Number.isFinite(Number(raw.mag)) ? Number(raw.mag) : 0,
+    depth,
+    place: String(raw.place || "Epicenter"),
+    time: Number.isFinite(time) ? time : Date.now(),
+    alertedAt: Number.isFinite(alertedAt) ? alertedAt : Date.now(),
+    source: String(raw.source || "USGS"),
+    url: String(raw.url || ""),
+    distanceKm,
+    isTest: Boolean(raw.isTest),
+    unread: Boolean(raw.unread)
+  };
+}
+
+export function loadAlertHistory() {
+  try {
+    const raw = window.localStorage.getItem(HISTORY_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    const cutoff = Date.now() - HISTORY_RETENTION_MS;
+    return parsed
+      .map(sanitizeHistoryEntry)
+      .filter((e) => e && e.alertedAt >= cutoff)
+      .sort((a, b) => b.alertedAt - a.alertedAt)
+      .slice(0, MAX_HISTORY_ENTRIES);
+  } catch {
+    return [];
+  }
+}
+
+function saveAlertHistory(entries) {
+  const cutoff = Date.now() - HISTORY_RETENTION_MS;
+  const pruned = (entries || [])
+    .map(sanitizeHistoryEntry)
+    .filter((e) => e && e.alertedAt >= cutoff)
+    .sort((a, b) => b.alertedAt - a.alertedAt)
+    .slice(0, MAX_HISTORY_ENTRIES);
+  try {
+    window.localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(pruned));
+  } catch {
+    /* ignore storage errors */
+  }
+  emit("alerts:historyChanged", pruned);
+  return pruned;
+}
+
+export function recordAlertHistory(
+  featuresOrPayloads,
+  { isTest = false, markUnread = true, config = null } = {}
+) {
+  const payloads = (featuresOrPayloads || [])
+    .map((item) => (item?.type === "Feature" ? featureToAlertPayload(item, config) : item))
+    .filter((p) => p && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng)));
+  if (!payloads.length) return loadAlertHistory();
+
+  const existing = loadAlertHistory();
+  const byId = new Map();
+  for (const item of existing) byId.set(item.id, item);
+
+  const now = Date.now();
+  for (let i = 0; i < payloads.length; i++) {
+    const p = payloads[i];
+    const alertedAt = Number.isFinite(Number(p.alertedAt))
+      ? Number(p.alertedAt)
+      : now + (payloads.length - i);
+    const id = String(p.id || `alert-${p.time || alertedAt}`);
+    byId.set(
+      id,
+      sanitizeHistoryEntry({
+        ...p,
+        id,
+        entryId: `${id}-${alertedAt}`,
+        alertedAt,
+        isTest: Boolean(isTest || p.isTest),
+        unread: Boolean(markUnread)
+      })
+    );
+  }
+
+  return saveAlertHistory(Array.from(byId.values()));
+}
+
+/**
+ * Merges background alerts recorded by native Android/iOS engines into local history.
+ * Preserves read state for already-known alerts and flags brand-new background alerts as unread.
+ */
+export function mergeNativeAlertHistory(nativeEntries = []) {
+  if (!Array.isArray(nativeEntries) || !nativeEntries.length) return loadAlertHistory();
+
+  const existing = loadAlertHistory();
+  const byId = new Map();
+  for (const item of existing) byId.set(item.id, item);
+
+  let changed = false;
+  for (const raw of nativeEntries) {
+    const clean = sanitizeHistoryEntry({ ...raw, unread: true });
+    if (!clean) continue;
+    const prev = byId.get(clean.id);
+    if (!prev) {
+      byId.set(clean.id, clean);
+      changed = true;
+    } else if (clean.alertedAt > prev.alertedAt + 5000) {
+      byId.set(clean.id, { ...clean, unread: true });
+      changed = true;
+    }
+  }
+
+  return changed ? saveAlertHistory(Array.from(byId.values())) : existing;
+}
+
+export function getUnreadAlertCount() {
+  return loadAlertHistory().reduce((acc, item) => acc + (item.unread ? 1 : 0), 0);
+}
+
+export function markAlertHistoryRead() {
+  const current = loadAlertHistory();
+  if (!current.some((e) => e.unread)) return current;
+  return saveAlertHistory(current.map((e) => ({ ...e, unread: false })));
+}
+
+export function markAlertEntryRead(entryId) {
+  if (!entryId) return loadAlertHistory();
+  const current = loadAlertHistory();
+  let changed = false;
+  const next = current.map((e) => {
+    if ((e.entryId === entryId || e.id === entryId) && e.unread) {
+      changed = true;
+      return { ...e, unread: false };
+    }
+    return e;
+  });
+  return changed ? saveAlertHistory(next) : current;
+}
+
+export async function clearAlertHistory() {
+  saveAlertHistory([]);
+  if (hasNativeSeismicAlerts()) {
+    await alertsClearHistoryNative();
+  }
+}
+
+/* ---------- Smart Notification Dispatcher (Native Android/iOS + Web/PWA Fallback) ---------- */
 
 export async function dispatchSmartAlert(
   featuresOrPayloads,
@@ -335,6 +506,9 @@ export async function dispatchSmartAlert(
     return Number(b.time ?? 0) - Number(a.time ?? 0);
   });
 
+  // Always persist every alerted quake for reliable in-app traceback
+  recordAlertHistory(payloads, { isTest, markUnread: true, config });
+
   if (hasNativeSeismicAlerts()) {
     if (isTest) {
       return (await alertsSendTestNative(payloads, config?.lang || getLang())) || {
@@ -343,11 +517,6 @@ export async function dispatchSmartAlert(
       };
     }
     return (await alertsShowForegroundNative(payloads)) || { posted: false, count: 0 };
-  }
-
-  // Web / PWA browser Notification API fallback
-  if (typeof Notification === "undefined" || Notification.permission !== "granted") {
-    return { posted: false, count: payloads.length, reason: "permission" };
   }
 
   const primary = payloads[0];
@@ -374,6 +543,29 @@ export async function dispatchSmartAlert(
     body = lines.join("\n");
   }
 
+  const tapPayload = { ...primary, isTest, alertCount: payloads.length };
+
+  // Show clickable 10s in-app toast even if browser notifications are dismissed or unavailable
+  showToast(
+    payloads.length === 1
+      ? `${title} (${primary.source})`
+      : `${title} · ${primary.place}`,
+    "warn",
+    10000,
+    {
+      actionLabel: t("alerts_toast_view_btn"),
+      onClick: () => {
+        markAlertEntryRead(primary.id);
+        onWebTap?.(tapPayload);
+      }
+    }
+  );
+
+  // Web / PWA browser Notification API
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") {
+    return { posted: true, count: payloads.length, reason: "inpage_only" };
+  }
+
   try {
     const notif = new Notification(title, {
       body,
@@ -387,11 +579,12 @@ export async function dispatchSmartAlert(
       } catch {
         /* ignore */
       }
+      markAlertEntryRead(primary.id);
       notif.close();
-      onWebTap?.({ ...primary, alertCount: payloads.length });
+      onWebTap?.(tapPayload);
     };
     return { posted: true, count: payloads.length };
   } catch {
-    return { posted: false, count: payloads.length };
+    return { posted: true, count: payloads.length, reason: "inpage_only" };
   }
 }

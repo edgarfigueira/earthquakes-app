@@ -30,7 +30,8 @@ public class SeismicAlertsPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "checkNow", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "sendTestNotification", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "showForegroundAlert", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "getPendingTap", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "getPendingTap", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "clearHistory", returnType: CAPPluginReturnPromise)
     ]
 
     private static let tapLock = NSLock()
@@ -84,7 +85,8 @@ public class SeismicAlertsPlugin: CAPPlugin, CAPBridgedPlugin {
             "config": cfg.toDict(),
             "lastCheckMs": SeismicAlertEngine.getLastCheckMs(),
             "lastMatchCount": SeismicAlertEngine.getLastMatchCount(),
-            "lastError": SeismicAlertEngine.getLastError()
+            "lastError": SeismicAlertEngine.getLastError(),
+            "history": SeismicAlertEngine.loadHistoryDicts()
         ]
     }
 
@@ -93,6 +95,11 @@ public class SeismicAlertsPlugin: CAPPlugin, CAPBridgedPlugin {
             let status = await buildStatusPayload()
             call.resolve(status)
         }
+    }
+
+    @objc public func clearHistory(_ call: CAPPluginCall) {
+        SeismicAlertEngine.clearHistory()
+        call.resolve()
     }
 
     @objc override public func checkPermissions(_ call: CAPPluginCall) {
@@ -162,6 +169,7 @@ public class SeismicAlertsPlugin: CAPPlugin, CAPBridgedPlugin {
             if let top = res.topEvent {
                 out["topEvent"] = top.toDict()
             }
+            out["history"] = SeismicAlertEngine.loadHistoryDicts()
             call.resolve(out)
         }
     }

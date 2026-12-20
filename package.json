@@ -1,6 +1,6 @@
 {
   "name": "earthquakes-app",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Atlas Sísmico Global (USGS · IPMA · EMSC · GeoNet) — PWA + App Android (Capacitor) otimizada para toque em smartphone e tablet.",
   "private": true,
   "type": "module",

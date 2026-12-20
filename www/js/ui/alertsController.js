@@ -25,19 +25,29 @@ import {
   hasNativeSeismicAlerts
 } from "../platform/nativeBridge.js";
 import { state, subscribe } from "../state.js";
-import { formatCoords } from "../utils/cartography.js";
-import { formatShortUtc } from "../utils/format.js";
+import {
+  formatCoords,
+  getMagnitudeColor,
+  shouldUseDarkText
+} from "../utils/cartography.js";
+import { formatDistanceKm, formatRelativeTime, formatShortUtc } from "../utils/format.js";
 import {
   ALL_ALERT_AGENCIES,
   ALERT_INTERVAL_PRESETS,
   ALERT_MAG_PRESETS,
   ALERT_RADIUS_PRESETS,
+  clearAlertHistory,
   dispatchSmartAlert,
   evaluateNewAlertMatches,
   featureToAlertPayload,
   featureToSeenEntry,
+  getUnreadAlertCount,
   loadAlertConfig,
+  loadAlertHistory,
+  markAlertEntryRead,
+  markAlertHistoryRead,
   markFeaturesSeen,
+  mergeNativeAlertHistory,
   saveAlertConfig
 } from "../utils/seismicAlerts.js";
 import { showToast } from "./toast.js";
@@ -59,7 +69,15 @@ export function initAlertsController({
   const backdrop = document.getElementById("alerts-backdrop");
   const closeBtn = document.getElementById("alerts-close-btn");
   const openBtns = Array.from(document.querySelectorAll("[data-action='alerts']"));
+  const unreadBadges = Array.from(document.querySelectorAll("[data-alert-unread-badge]"));
   const toolsSummaryEl = document.getElementById("tools-alerts-summary");
+
+  const tabBtns = Array.from(document.querySelectorAll("[data-alert-tab]"));
+  const tabPanels = Array.from(document.querySelectorAll("[data-alert-panel]"));
+  const histTabBadgeEl = document.getElementById("alerts-hist-tab-badge");
+  const historyListEl = document.getElementById("alerts-history-list");
+  const historySummaryEl = document.getElementById("alerts-history-summary");
+  const historyClearBtn = document.getElementById("alerts-history-clear-btn");
 
   const enableToggle = document.getElementById("alerts-enable-toggle");
   const statusPillEl = document.getElementById("alerts-status-pill");
@@ -93,6 +111,8 @@ export function initAlertsController({
   let initialBaselineDone = false;
   let lastHandledTapKey = "";
   let busyCheck = false;
+  let activeAlertTab = "settings";
+  let viewedHistoryInSession = false;
 
   async function reverseGeocodeShort(lat, lng) {
     try {
@@ -124,6 +144,7 @@ export function initAlertsController({
     window.setTimeout(() => {
       if (lastHandledTapKey === key) lastHandledTapKey = "";
     }, 3000);
+    markAlertEntryRead(payload.id);
     close();
     onOpenAlertEvent?.(payload);
   }
@@ -145,6 +166,9 @@ export function initAlertsController({
       if (typeof status.lastCheckMs === "number" && status.lastCheckMs > 0) {
         lastCheckMs = status.lastCheckMs;
       }
+      if (Array.isArray(status.history) && status.history.length) {
+        mergeNativeAlertHistory(status.history);
+      }
     }
   }
 
@@ -163,19 +187,162 @@ export function initAlertsController({
     return `${t("alerts_status_on")} · ${magLabel} · ${srcLabel} · ${zoneLabel}`;
   }
 
+  function setAlertTab(tabId) {
+    activeAlertTab = tabId === "history" ? "history" : "settings";
+    if (activeAlertTab === "history") viewedHistoryInSession = true;
+    for (const btn of tabBtns) {
+      btn.setAttribute("aria-selected", String(btn.dataset.alertTab === activeAlertTab));
+    }
+    for (const panel of tabPanels) {
+      panel.hidden = panel.dataset.alertPanel !== activeAlertTab;
+    }
+    if (activeAlertTab === "history") {
+      renderHistory();
+    }
+  }
+
   function renderTriggers() {
     const active = Boolean(config.enabled && permissionState === "granted");
+    const unread = getUnreadAlertCount();
+    const total = loadAlertHistory().length;
+
     for (const btn of openBtns) {
       btn.classList.toggle("is-alert-enabled", active);
+      btn.classList.toggle("has-unread-alerts", unread > 0);
       if (!btn.classList.contains("tool-row-btn")) {
         btn.setAttribute("aria-pressed", String(openState));
       } else {
         btn.classList.toggle("is-live-active", active);
       }
     }
+    for (const badge of unreadBadges) {
+      badge.textContent = unread > 9 ? "9+" : String(unread);
+      badge.hidden = unread === 0;
+    }
+    if (histTabBadgeEl) {
+      if (unread > 0) {
+        histTabBadgeEl.textContent = unread > 99 ? "99+" : String(unread);
+        histTabBadgeEl.classList.add("is-unread");
+        histTabBadgeEl.hidden = false;
+      } else if (total > 0) {
+        histTabBadgeEl.textContent = String(total);
+        histTabBadgeEl.classList.remove("is-unread");
+        histTabBadgeEl.hidden = false;
+      } else {
+        histTabBadgeEl.hidden = true;
+      }
+    }
     if (toolsSummaryEl) {
       toolsSummaryEl.textContent = formatSummaryLine();
     }
+  }
+
+  function renderHistory() {
+    if (!historyListEl) return;
+    const history = loadAlertHistory();
+    const unread = history.reduce((acc, e) => acc + (e.unread ? 1 : 0), 0);
+
+    if (historySummaryEl) {
+      if (history.length === 0) {
+        historySummaryEl.textContent = t("alerts_hist_count_zero");
+      } else if (unread > 0) {
+        historySummaryEl.textContent = t("alerts_hist_count_unread", {
+          count: history.length,
+          unread
+        });
+      } else {
+        historySummaryEl.textContent = t("alerts_hist_count", { count: history.length });
+      }
+    }
+    if (historyClearBtn) {
+      historyClearBtn.hidden = history.length === 0;
+    }
+
+    historyListEl.innerHTML = "";
+    if (history.length === 0) {
+      const emptyBox = document.createElement("div");
+      emptyBox.className = "alerts-history-empty";
+      const title = document.createElement("strong");
+      title.textContent = t("alerts_hist_empty_title");
+      const desc = document.createElement("p");
+      desc.textContent = t("alerts_hist_empty_desc");
+      emptyBox.append(title, desc);
+      historyListEl.appendChild(emptyBox);
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    for (const item of history) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `alerts-history-item${item.unread ? " is-unread" : ""}`;
+
+      const magHex = getMagnitudeColor(item.mag, state.activeBasemap);
+      const badge = document.createElement("span");
+      badge.className = "quake-row-mag mono";
+      badge.style.backgroundColor = magHex;
+      badge.style.color = shouldUseDarkText(magHex) ? "#141923" : "#ffffff";
+      badge.textContent = Number.isFinite(item.mag) ? item.mag.toFixed(1) : "—";
+
+      const info = document.createElement("span");
+      info.className = "alerts-history-info";
+
+      const topRow = document.createElement("span");
+      topRow.className = "alerts-history-top";
+
+      const place = document.createElement("span");
+      place.className = "alerts-history-place";
+      place.textContent = item.place || t("detail_no_place");
+      topRow.appendChild(place);
+
+      if (item.unread) {
+        const newTag = document.createElement("span");
+        newTag.className = "mini-tag mini-tag--accent";
+        newTag.textContent = t("alerts_hist_new_badge");
+        topRow.appendChild(newTag);
+      }
+      if (item.isTest) {
+        const testTag = document.createElement("span");
+        testTag.className = "mini-tag mini-tag--muted";
+        testTag.textContent = t("alerts_test_prefix");
+        topRow.appendChild(testTag);
+      }
+
+      const metaParts = [formatRelativeTime(item.time)];
+      if (item.depth != null) metaParts.push(`${Math.round(item.depth)} km`);
+      if (item.distanceKm != null) metaParts.push(formatDistanceKm(item.distanceKm));
+      metaParts.push(item.source || "USGS");
+
+      const meta = document.createElement("span");
+      meta.className = "alerts-history-meta";
+      meta.textContent = metaParts.filter(Boolean).join(" · ");
+
+      const alertedLine = document.createElement("span");
+      alertedLine.className = "alerts-history-alerted mono";
+      alertedLine.textContent = t("alerts_hist_notified_at", {
+        rel: formatRelativeTime(item.alertedAt),
+        utc: formatShortUtc(item.alertedAt)
+      });
+
+      info.append(topRow, meta, alertedLine);
+
+      const action = document.createElement("span");
+      action.className = "alerts-history-go";
+      action.setAttribute("aria-hidden", "true");
+      action.innerHTML =
+        '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg>';
+
+      btn.append(badge, info, action);
+      btn.addEventListener("click", () => {
+        hapticSelection();
+        markAlertEntryRead(item.entryId);
+        close();
+        onOpenAlertEvent?.(item);
+      });
+      frag.appendChild(btn);
+    }
+
+    historyListEl.appendChild(frag);
   }
 
   function renderControls() {
@@ -493,6 +660,9 @@ export function initAlertsController({
         await syncWithNative();
         const res = await alertsCheckNowNative();
         if (res?.checkedAtMs) lastCheckMs = res.checkedAtMs;
+        if (Array.isArray(res?.history) && res.history.length) {
+          mergeNativeAlertHistory(res.history);
+        }
         renderControls();
         if (res?.error) {
           showToast(t("feed_error_toast"), "error", 3200);
@@ -526,7 +696,7 @@ export function initAlertsController({
     permissionState = perm;
     renderControls();
 
-    if (perm !== "granted") {
+    if (hasNativeSeismicAlerts() && perm !== "granted") {
       showToast(
         perm === "unsupported" ? t("alerts_unsupported_toast") : t("alerts_perm_denied_toast"),
         "warn",
@@ -560,19 +730,37 @@ export function initAlertsController({
       isTest: true,
       onWebTap: handleIncomingTap
     });
-    if (res?.posted) {
-      showToast(t("alerts_test_sent_toast"), "success", 3200);
-    } else {
-      showToast(t("alerts_perm_denied_toast"), "warn", 3200);
+    if (hasNativeSeismicAlerts()) {
+      if (res?.posted) {
+        showToast(t("alerts_test_sent_toast"), "success", 3200);
+      } else {
+        showToast(t("alerts_perm_denied_toast"), "warn", 3200);
+      }
     }
+  });
+
+  for (const btn of tabBtns) {
+    btn.addEventListener("click", () => {
+      hapticSelection();
+      setAlertTab(btn.dataset.alertTab);
+    });
+  }
+
+  historyClearBtn?.addEventListener("click", async () => {
+    hapticSelection();
+    await clearAlertHistory();
+    renderHistory();
+    renderTriggers();
+    showToast(t("alerts_hist_cleared_toast"), "info", 2000);
   });
 
   /* ---------- Sheet Open / Close Lifecycle ---------- */
 
-  async function open() {
+  async function open(preferredTab = null) {
     if (!sheet) return;
     onBeforeOpen?.();
     openState = true;
+    viewedHistoryInSession = false;
     sheet.classList.add("is-open");
     backdrop?.classList.add("is-open");
     sheet.setAttribute("aria-hidden", "false");
@@ -583,7 +771,13 @@ export function initAlertsController({
       const nativeStatus = await alertsGetNativeStatus();
       if (nativeStatus?.lastCheckMs > 0) lastCheckMs = nativeStatus.lastCheckMs;
       if (nativeStatus?.permission) permissionState = nativeStatus.permission;
+      if (Array.isArray(nativeStatus?.history) && nativeStatus.history.length) {
+        mergeNativeAlertHistory(nativeStatus.history);
+      }
     }
+    const defaultTab =
+      preferredTab || (getUnreadAlertCount() > 0 ? "history" : "settings");
+    setAlertTab(defaultTab);
     renderControls();
   }
 
@@ -594,8 +788,12 @@ export function initAlertsController({
       const nativeStatus = await alertsGetNativeStatus();
       if (nativeStatus?.permission) permissionState = nativeStatus.permission;
       if (nativeStatus?.lastCheckMs > 0) lastCheckMs = nativeStatus.lastCheckMs;
+      if (Array.isArray(nativeStatus?.history) && nativeStatus.history.length) {
+        mergeNativeAlertHistory(nativeStatus.history);
+      }
     }
     renderControls();
+    if (openState && activeAlertTab === "history") renderHistory();
   });
 
   function close() {
@@ -605,6 +803,10 @@ export function initAlertsController({
     backdrop?.classList.remove("is-open");
     sheet?.setAttribute("aria-hidden", "true");
     backdrop?.setAttribute("aria-hidden", "true");
+    if (viewedHistoryInSession) {
+      viewedHistoryInSession = false;
+      markAlertHistoryRead();
+    }
     renderTriggers();
   }
 
@@ -620,6 +822,17 @@ export function initAlertsController({
 
   /* ---------- Reactive Subscriptions & Startup Sync ---------- */
 
+  subscribe("alerts:historyChanged", () => {
+    renderTriggers();
+    if (openState && activeAlertTab === "history") {
+      renderHistory();
+    }
+  });
+
+  subscribe("basemap:changed", () => {
+    if (openState && activeAlertTab === "history") renderHistory();
+  });
+
   subscribe("feed:loaded", async ({ isStale }) => {
     if (state.appMode !== "live" || isStale) return;
 
@@ -629,7 +842,7 @@ export function initAlertsController({
       return;
     }
 
-    if (config.enabled && permissionState === "granted") {
+    if (config.enabled && (permissionState === "granted" || !hasNativeSeismicAlerts())) {
       const freshMatches = evaluateNewAlertMatches(state.features, config, { ignoreSeen: false });
       markFeaturesSeen(state.features, { syncNative: true });
       if (freshMatches.length > 0) {
@@ -649,6 +862,7 @@ export function initAlertsController({
     config.lang = getLang();
     await syncWithNative();
     renderControls();
+    if (openState && activeAlertTab === "history") renderHistory();
   });
 
   // Listen for notification taps (both warm-start events & cold-start pending taps)
@@ -671,6 +885,9 @@ export function initAlertsController({
         if (typeof nativeStatus.lastCheckMs === "number" && nativeStatus.lastCheckMs > 0) {
           lastCheckMs = nativeStatus.lastCheckMs;
         }
+        if (Array.isArray(nativeStatus.history) && nativeStatus.history.length) {
+          mergeNativeAlertHistory(nativeStatus.history);
+        }
       }
       const pending = await alertsGetPendingTapNative();
       if (pending?.id) {
@@ -678,6 +895,8 @@ export function initAlertsController({
       }
     }
     renderControls();
+    renderHistory();
+    setAlertTab("settings");
   }
 
   initStartupState();
@@ -686,6 +905,7 @@ export function initAlertsController({
     open,
     close,
     toggle,
-    isOpen: () => openState
+    isOpen: () => openState,
+    isEnabled: () => Boolean(config.enabled)
   };
 }

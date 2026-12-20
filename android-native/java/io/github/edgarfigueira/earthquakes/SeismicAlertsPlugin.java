@@ -124,12 +124,23 @@ public class SeismicAlertsPlugin extends Plugin {
         out.put("lastCheckMs", SeismicAlertEngine.getLastCheckMs(ctx));
         out.put("lastMatchCount", SeismicAlertEngine.getLastMatchCount(ctx));
         out.put("lastError", SeismicAlertEngine.getLastError(ctx));
+        try {
+            out.put("history", new JSArray(SeismicAlertEngine.loadHistoryJson(ctx).toString()));
+        } catch (Exception e) {
+            out.put("history", new JSArray());
+        }
         return out;
     }
 
     @PluginMethod
     public void getStatus(PluginCall call) {
         call.resolve(buildStatusObject());
+    }
+
+    @PluginMethod
+    public void clearHistory(PluginCall call) {
+        SeismicAlertEngine.clearHistory(getContext());
+        call.resolve();
     }
 
     @PluginMethod
@@ -249,6 +260,9 @@ public class SeismicAlertsPlugin extends Plugin {
                     out.put("topEvent", JSObject.fromJSONObject(res.topEvent.toJson()));
                 } catch (Exception ignored) {}
             }
+            try {
+                out.put("history", new JSArray(SeismicAlertEngine.loadHistoryJson(ctx).toString()));
+            } catch (Exception ignored) {}
             call.resolve(out);
         });
     }

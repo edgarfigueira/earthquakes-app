@@ -16,6 +16,7 @@ final class SeismicAlertEngine: @unchecked Sendable {
 
     private static let keyConfig = "atlas_seismic_alerts_config_v1"
     private static let keySeen = "atlas_seismic_alerts_seen_v1"
+    private static let keyHistory = "atlas_seismic_alerts_history_v1"
     private static let keyLastCheckMs = "atlas_seismic_alerts_last_check_ms"
     private static let keyLastMatchCount = "atlas_seismic_alerts_last_match_count"
     private static let keyLastError = "atlas_seismic_alerts_last_error"
@@ -47,8 +48,10 @@ final class SeismicAlertEngine: @unchecked Sendable {
     private static let dedupMaxDtMs: Int64 = 60_000
     private static let dedupMaxDistKm: Double = 50.0
     private static let seenRetentionMs: Int64 = 48 * 60 * 60 * 1000
+    private static let historyRetentionMs: Int64 = 7 * 24 * 60 * 60 * 1000
     private static let maxEventAgeMs: Int64 = 24 * 60 * 60 * 1000
     private static let maxSeenEntries = 650
+    private static let maxHistoryEntries = 50
 
     struct AlertConfig: Codable, Sendable {
         var enabled: Bool = false
@@ -247,6 +250,99 @@ final class SeismicAlertEngine: @unchecked Sendable {
             existingIds.insert(item.id)
         }
         saveSeen(current)
+    }
+
+    struct HistoryEntry: Codable, Sendable {
+        var id: String
+        var lat: Double
+        var lng: Double
+        var mag: Double
+        var depth: Double?
+        var place: String
+        var time: Int64
+        var source: String
+        var url: String
+        var distanceKm: Double?
+        var alertedAt: Int64
+        var isTest: Bool
+
+        func toDict() -> [String: Any] {
+            var dict: [String: Any] = [
+                "id": id,
+                "lat": lat,
+                "lng": lng,
+                "mag": mag,
+                "place": place,
+                "time": time,
+                "source": source,
+                "url": url,
+                "alertedAt": alertedAt,
+                "isTest": isTest
+            ]
+            if let depth { dict["depth"] = depth }
+            if let distanceKm { dict["distanceKm"] = distanceKm }
+            return dict
+        }
+    }
+
+    static func loadHistoryEntries() -> [HistoryEntry] {
+        guard let data = UserDefaults.standard.data(forKey: keyHistory),
+              let arr = try? JSONDecoder().decode([HistoryEntry].self, from: data) else {
+            return []
+        }
+        let cutoff = nowEpochMs() - historyRetentionMs
+        return arr
+            .filter { !$0.id.isEmpty && $0.alertedAt >= cutoff }
+            .sorted { $0.alertedAt > $1.alertedAt }
+            .prefix(maxHistoryEntries)
+            .map { $0 }
+    }
+
+    static func loadHistoryDicts() -> [[String: Any]] {
+        loadHistoryEntries().map { $0.toDict() }
+    }
+
+    static func recordHistory(matches: [QuakeEvent], isTest: Bool) {
+        guard !matches.isEmpty else { return }
+        let now = nowEpochMs()
+        let cutoff = now - historyRetentionMs
+
+        var merged: [HistoryEntry] = []
+        var seenIds = Set<String>()
+
+        for (i, q) in matches.enumerated() where !q.id.isEmpty && !seenIds.contains(q.id) {
+            seenIds.insert(q.id)
+            let alertedAt = now + Int64(matches.count - i)
+            merged.append(HistoryEntry(
+                id: q.id,
+                lat: q.lat,
+                lng: q.lng,
+                mag: q.mag,
+                depth: q.depthKm,
+                place: safePlace(q.place),
+                time: q.timeMs,
+                source: q.sourceLabel,
+                url: q.url,
+                distanceKm: q.distanceKm != nil ? q.distanceKm!.rounded() : nil,
+                alertedAt: alertedAt,
+                isTest: isTest
+            ))
+        }
+
+        for existing in loadHistoryEntries() where existing.alertedAt >= cutoff && !seenIds.contains(existing.id) {
+            seenIds.insert(existing.id)
+            merged.append(existing)
+            if merged.count >= maxHistoryEntries { break }
+        }
+
+        let capped = Array(merged.prefix(maxHistoryEntries))
+        if let data = try? JSONEncoder().encode(capped) {
+            UserDefaults.standard.set(data, forKey: keyHistory)
+        }
+    }
+
+    static func clearHistory() {
+        UserDefaults.standard.removeObject(forKey: keyHistory)
     }
 
     /* ---------- Background Refresh Scheduling ---------- */
@@ -806,6 +902,7 @@ final class SeismicAlertEngine: @unchecked Sendable {
         let lang = cfg.lang.isEmpty ? "pt" : cfg.lang
         var sorted = matches
         sortMatchesForHeadline(&sorted)
+        recordHistory(matches: sorted, isTest: isTest)
         let primary = sorted[0]
 
         let magStr = String(format: "M %.1f", primary.mag)

@@ -1,5 +1,6 @@
 /**
- * Complete 8-language UI translation table for Atlas Sísmico Mobile/PWA.
+ * Core 8-language UI translations for Atlas Sísmico Mobile (PWA + Android Capacitor).
+ * Languages: pt, es, en, de, fr, it, no, zh
  */
 
 export const SUPPORTED_LANGS = ["pt","es","en","de","fr","it","no","zh"];
@@ -434,7 +435,19 @@ export const UI_TRANSLATIONS = {
     "ios_install_note_desktop": "Abre este endereço no Safari do teu iPhone ou iPad e escolhe «Adicionar ao ecrã principal».",
     "ios_install_step1_safari": "Toca no botão Partilhar (↑) na barra do Safari",
     "ios_install_step1_other": "Abre este link no Safari e toca em Partilhar (↑)",
-    "ios_install_step2": "Escolhe «Adicionar ao ecrã principal» e confirma"
+    "ios_install_step2": "Escolhe «Adicionar ao ecrã principal» e confirma",
+    "alerts_tab_history": "Histórico",
+    "alerts_tab_settings": "Configurações",
+    "alerts_hist_clear_btn": "Limpar",
+    "alerts_hist_cleared_toast": "Histórico de alertas limpo.",
+    "alerts_hist_count_zero": "Sem alertas registados",
+    "alerts_hist_count": "{count} alertas guardados (últimos 7 dias)",
+    "alerts_hist_count_unread": "{count} alertas ({unread} por ver)",
+    "alerts_hist_empty_title": "Ainda sem alertas registados",
+    "alerts_hist_empty_desc": "Cada notificação de sismo fica guardada aqui para poderes localizar o epicentro no mapa mesmo depois de desaparecer.",
+    "alerts_hist_new_badge": "Novo",
+    "alerts_hist_notified_at": "Notificado {rel} · {utc} UTC",
+    "alerts_toast_view_btn": "Ver"
   },
   "es": {
     "meta_title": "Sismos USGS + IPMA — Atlas Sísmico Interactivo",
@@ -854,7 +867,19 @@ export const UI_TRANSLATIONS = {
     "ios_install_note_desktop": "Abre esta dirección en Safari en tu iPhone o iPad y elige «Añadir a pantalla de inicio».",
     "ios_install_step1_safari": "Toca el botón Compartir (↑) en la barra de Safari",
     "ios_install_step1_other": "Abre este enlace en Safari y toca Compartir (↑)",
-    "ios_install_step2": "Elige «Añadir a pantalla de inicio» y confirma"
+    "ios_install_step2": "Elige «Añadir a pantalla de inicio» y confirma",
+    "alerts_tab_history": "Historial",
+    "alerts_tab_settings": "Ajustes",
+    "alerts_hist_clear_btn": "Limpiar",
+    "alerts_hist_cleared_toast": "Historial de alertas borrado.",
+    "alerts_hist_count_zero": "Sin alertas registradas",
+    "alerts_hist_count": "{count} alertas guardadas (últimos 7 días)",
+    "alerts_hist_count_unread": "{count} alertas ({unread} nuevas)",
+    "alerts_hist_empty_title": "Aún sin alertas registradas",
+    "alerts_hist_empty_desc": "Cada notificación de sismo se guarda aquí para que puedas localizar el epicentro en el mapa incluso después de desaparecer.",
+    "alerts_hist_new_badge": "Nuevo",
+    "alerts_hist_notified_at": "Notificado {rel} · {utc} UTC",
+    "alerts_toast_view_btn": "Ver"
   },
   "en": {
     "meta_title": "USGS + IPMA Earthquakes — Interactive Seismic Atlas",
@@ -1274,7 +1299,19 @@ export const UI_TRANSLATIONS = {
     "ios_install_note_desktop": "Open this page in Safari on your iPhone or iPad and choose “Add to Home Screen”.",
     "ios_install_step1_safari": "Tap the Share button (↑) in Safari’s toolbar",
     "ios_install_step1_other": "Open this link in Safari and tap Share (↑)",
-    "ios_install_step2": "Tap “Add to Home Screen” and confirm"
+    "ios_install_step2": "Tap “Add to Home Screen” and confirm",
+    "alerts_tab_history": "History",
+    "alerts_tab_settings": "Settings",
+    "alerts_hist_clear_btn": "Clear",
+    "alerts_hist_cleared_toast": "Alert history cleared.",
+    "alerts_hist_count_zero": "No recorded alerts",
+    "alerts_hist_count": "{count} saved alerts (last 7 days)",
+    "alerts_hist_count_unread": "{count} alerts ({unread} unread)",
+    "alerts_hist_empty_title": "No alerts recorded yet",
+    "alerts_hist_empty_desc": "Every earthquake notification is saved here so you can trace back to the epicenter on the map even after the notification disappears.",
+    "alerts_hist_new_badge": "New",
+    "alerts_hist_notified_at": "Notified {rel} · {utc} UTC",
+    "alerts_toast_view_btn": "View"
   },
   "de": {
     "meta_title": "USGS + IPMA Erdbeben — Interaktiver Erdbebenatlas",
@@ -1694,7 +1731,19 @@ export const UI_TRANSLATIONS = {
     "ios_install_note_desktop": "Öffne diese Seite in Safari auf deinem iPhone oder iPad und wähle „Zum Home-Bildschirm“.",
     "ios_install_step1_safari": "Tippe auf Teilen (↑) in der Safari-Leiste",
     "ios_install_step1_other": "Öffne diesen Link in Safari und tippe auf Teilen (↑)",
-    "ios_install_step2": "Wähle „Zum Home-Bildschirm“ und bestätige"
+    "ios_install_step2": "Wähle „Zum Home-Bildschirm“ und bestätige",
+    "alerts_tab_history": "Verlauf",
+    "alerts_tab_settings": "Einstellungen",
+    "alerts_hist_clear_btn": "Leeren",
+    "alerts_hist_cleared_toast": "Alarmverlauf geleert.",
+    "alerts_hist_count_zero": "Keine aufgezeichneten Alarme",
+    "alerts_hist_count": "{count} gespeicherte Alarme (letzte 7 Tage)",
+    "alerts_hist_count_unread": "{count} Alarme ({unread} ungelesen)",
+    "alerts_hist_empty_title": "Noch keine Alarme aufgezeichnet",
+    "alerts_hist_empty_desc": "Jede Erdbeben-Benachrichtigung wird hier gespeichert, damit du das Epizentrum auch später auf der Karte nachverfolgen kannst.",
+    "alerts_hist_new_badge": "Neu",
+    "alerts_hist_notified_at": "Gemeldet {rel} · {utc} UTC",
+    "alerts_toast_view_btn": "Ansehen"
   },
   "fr": {
     "meta_title": "Séismes USGS + IPMA — Atlas Sismique Interactif",
@@ -2114,7 +2163,19 @@ export const UI_TRANSLATIONS = {
     "ios_install_note_desktop": "Ouvrez cette page dans Safari sur votre iPhone ou iPad puis choisissez « Sur l’écran d’accueil ».",
     "ios_install_step1_safari": "Touchez Partager (↑) dans la barre de Safari",
     "ios_install_step1_other": "Ouvrez ce lien dans Safari puis touchez Partager (↑)",
-    "ios_install_step2": "Choisissez « Sur l’écran d’accueil » et validez"
+    "ios_install_step2": "Choisissez « Sur l’écran d’accueil » et validez",
+    "alerts_tab_history": "Historique",
+    "alerts_tab_settings": "Paramètres",
+    "alerts_hist_clear_btn": "Effacer",
+    "alerts_hist_cleared_toast": "Historique des alertes effacé.",
+    "alerts_hist_count_zero": "Aucune alerte enregistrée",
+    "alerts_hist_count": "{count} alertes enregistrées (7 derniers jours)",
+    "alerts_hist_count_unread": "{count} alertes ({unread} non lues)",
+    "alerts_hist_empty_title": "Aucune alerte enregistrée",
+    "alerts_hist_empty_desc": "Chaque notification de séisme reste enregistrée ici afin de retrouver son épicentre sur la carte même après disparition.",
+    "alerts_hist_new_badge": "Nouveau",
+    "alerts_hist_notified_at": "Notifié {rel} · {utc} UTC",
+    "alerts_toast_view_btn": "Voir"
   },
   "it": {
     "meta_title": "Sismi USGS + IPMA — Atlante Sismico Interattivo",
@@ -2534,7 +2595,19 @@ export const UI_TRANSLATIONS = {
     "ios_install_note_desktop": "Apri questo indirizzo in Safari sul tuo iPhone o iPad e scegli «Aggiungi alla schermata Home».",
     "ios_install_step1_safari": "Tocca il pulsante Condividi (↑) nella barra di Safari",
     "ios_install_step1_other": "Apri questo link in Safari e tocca Condividi (↑)",
-    "ios_install_step2": "Scegli «Aggiungi alla schermata Home» e conferma"
+    "ios_install_step2": "Scegli «Aggiungi alla schermata Home» e conferma",
+    "alerts_tab_history": "Cronologia",
+    "alerts_tab_settings": "Impostazioni",
+    "alerts_hist_clear_btn": "Cancella",
+    "alerts_hist_cleared_toast": "Cronologia degli avvisi cancellata.",
+    "alerts_hist_count_zero": "Nessun avviso registrato",
+    "alerts_hist_count": "{count} avvisi salvati (ultimi 7 giorni)",
+    "alerts_hist_count_unread": "{count} avvisi ({unread} nuovi)",
+    "alerts_hist_empty_title": "Nessun avviso registrato",
+    "alerts_hist_empty_desc": "Ogni notifica sismica resta salvata qui per individuare subito l'epicentro sulla mappa anche dopo la sua scomparsa.",
+    "alerts_hist_new_badge": "Nuovo",
+    "alerts_hist_notified_at": "Notificato {rel} · {utc} UTC",
+    "alerts_toast_view_btn": "Apri"
   },
   "no": {
     "meta_title": "USGS + IPMA Jordskjelv — Interaktivt Jordskjelvatlas",
@@ -2954,7 +3027,19 @@ export const UI_TRANSLATIONS = {
     "ios_install_note_desktop": "Åpne denne siden i Safari på iPhone eller iPad og velg «Legg til på Hjem-skjerm».",
     "ios_install_step1_safari": "Trykk på Del-knappen (↑) i Safari",
     "ios_install_step1_other": "Åpne denne lenken i Safari og trykk på Del (↑)",
-    "ios_install_step2": "Velg «Legg til på Hjem-skjerm» og bekreft"
+    "ios_install_step2": "Velg «Legg til på Hjem-skjerm» og bekreft",
+    "alerts_tab_history": "Historikk",
+    "alerts_tab_settings": "Innstillinger",
+    "alerts_hist_clear_btn": "Tøm",
+    "alerts_hist_cleared_toast": "Varselhistorikk tømt.",
+    "alerts_hist_count_zero": "Ingen registrerte varsler",
+    "alerts_hist_count": "{count} lagrede varsler (siste 7 dager)",
+    "alerts_hist_count_unread": "{count} varsler ({unread} uleste)",
+    "alerts_hist_empty_title": "Ingen varsler registrert ennå",
+    "alerts_hist_empty_desc": "Hvert jordskjelvvarsel lagres her slik at du alltid kan spore episenteret på kartet etter at varselet forsvinner.",
+    "alerts_hist_new_badge": "Ny",
+    "alerts_hist_notified_at": "Varslet {rel} · {utc} UTC",
+    "alerts_toast_view_btn": "Vis"
   },
   "zh": {
     "meta_title": "USGS + IPMA 地震 — 交互式全球地震地图集",
@@ -3374,6 +3459,18 @@ export const UI_TRANSLATIONS = {
     "ios_install_note_desktop": "请在 iPhone 或 iPad 的 Safari 中打开此页面，然后选择“添加到主屏幕”。",
     "ios_install_step1_safari": "点击 Safari 工具栏中的“共享”按钮 (↑)",
     "ios_install_step1_other": "在 Safari 中打开此链接并点击“共享”按钮 (↑)",
-    "ios_install_step2": "选择“添加到主屏幕”并确认"
+    "ios_install_step2": "选择“添加到主屏幕”并确认",
+    "alerts_tab_history": "历史记录",
+    "alerts_tab_settings": "设置",
+    "alerts_hist_clear_btn": "清空",
+    "alerts_hist_cleared_toast": "警报历史记录已清空。",
+    "alerts_hist_count_zero": "暂无警报记录",
+    "alerts_hist_count": "已保存 {count} 条警报（最近 7 天）",
+    "alerts_hist_count_unread": "{count} 条警报（{unread} 条未读）",
+    "alerts_hist_empty_title": "尚无警报记录",
+    "alerts_hist_empty_desc": "每次地震通知都会保存在此，即使通知消失后也能一键追踪并定位震中。",
+    "alerts_hist_new_badge": "新",
+    "alerts_hist_notified_at": "通知于 {rel} · {utc} UTC",
+    "alerts_toast_view_btn": "查看"
   }
 };

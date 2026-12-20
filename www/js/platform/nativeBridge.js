@@ -435,6 +435,16 @@ export function alertsAddTapListener(callback) {
   }
 }
 
+export async function alertsClearHistoryNative() {
+  const plugin = getPlugin("SeismicAlerts");
+  if (!plugin?.clearHistory) return;
+  try {
+    await plugin.clearHistory();
+  } catch {
+    /* ignore */
+  }
+}
+
 /* ---------- Safe Service Worker Registration (Web PWA Only) ---------- */
 
 export function registerPwaServiceWorker() {
